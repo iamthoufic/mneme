@@ -1,0 +1,155 @@
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { useLiveQuery } from "dexie-react-hooks";
+import { Check as CheckIcon } from "lucide-react";
+import { db, alive, type Subject, type Topic } from "../lib/db";
+import { todayKey, type DayKey } from "../lib/dates";
+import { stages, type StageStatus } from "../lib/schedule";
+import { createStore, useStore } from "../lib/store";
+
+// ---------- brand ----------
+/** Mneme mark: two overlapping recall peaks, the second higher. Drawn in currentColor. */
+export function Mark({ size = 26 }: { size?: number }) {
+  const id = useId();
+  return (
+    <svg width={size} height={size} viewBox="0 2 32 27" fill="none" aria-hidden>
+      <clipPath id={id}>
+        <rect x="0" y="0" width="32" height="27" />
+      </clipPath>
+      <g clipPath={`url(#${CSS.escape(id)})`} stroke="currentColor" strokeWidth="3.8" strokeLinejoin="miter" strokeMiterlimit={10}>
+        <path d="M2.5 30 L10.5 11 L18.5 30" />
+        <path d="M12.5 30 L21 5 L29.5 30" />
+      </g>
+    </svg>
+  );
+}
+
+export function Logo({ size = 26 }: { size?: number }) {
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 10, color: "var(--text)" }}>
+      <Mark size={size} />
+      <span style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: size * 0.95, letterSpacing: "-0.04em", lineHeight: 1 }}>
+        mneme
+      </span>
+    </span>
+  );
+}
+
+// ---------- data hooks ----------
+export function useToday(): DayKey {
+  const [day, setDay] = useState(todayKey());
+  useEffect(() => {
+    const tick = () => setDay(todayKey());
+    const id = setInterval(tick, 30_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, []);
+  return day;
+}
+
+export function useSubjects(): { list: Subject[]; byId: Map<string, Subject> } {
+  const list = useLiveQuery(async () => (await db.subjects.orderBy("order").toArray()).filter(alive), []) ?? [];
+  return { list, byId: new Map(list.map((s) => [s.id, s])) };
+}
+
+export function useTopics(): Topic[] | undefined {
+  return useLiveQuery(async () => (await db.topics.orderBy("createdAt").reverse().toArray()).filter(alive), []);
+}
+
+// ---------- small pieces ----------
+export function Check({ on, tone, onClick, label }: { on: boolean; tone?: StageStatus; onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      className={`check ${on ? "on" : tone ?? ""}`}
+      aria-pressed={on}
+      aria-label={label}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onClick();
+      }}
+    >
+      <CheckIcon size={18} strokeWidth={3.2} />
+    </button>
+  );
+}
+
+export function Track({ topic, today }: { topic: Topic; today: DayKey }) {
+  return (
+    <span className="track" aria-label="Revision progress">
+      {stages(topic, today).map((s) => (
+        <i key={s.index} className={s.status === "upcoming" ? "" : s.status} title={`${s.label}: ${s.status}`} />
+      ))}
+    </span>
+  );
+}
+
+export function SubjectTag({ subject }: { subject?: Subject }) {
+  if (!subject) return <span className="subj">No subject</span>;
+  return (
+    <span className="subj">
+      <span className="dot" style={{ background: subject.color }} />
+      {subject.name}
+    </span>
+  );
+}
+
+export function Modal({ children, onClose, className = "" }: { children: ReactNode; onClose: () => void; className?: string }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [onClose]);
+  return createPortal(
+    <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className={`modal ${className}`} role="dialog" aria-modal="true">
+        {children}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+// ---------- toast ----------
+interface ToastMsg {
+  id: number;
+  text: string;
+  action?: { label: string; run: () => void };
+}
+const toastStore = createStore<ToastMsg | null>(null);
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+export function toast(text: string, action?: ToastMsg["action"]) {
+  clearTimeout(toastTimer);
+  toastStore.set({ id: Date.now(), text, action });
+  toastTimer = setTimeout(() => toastStore.set(null), action ? 6000 : 3200);
+}
+
+export function Toaster() {
+  const t = useStore(toastStore);
+  if (!t) return null;
+  return (
+    <div className="toast" role="status" key={t.id}>
+      <span>{t.text}</span>
+      {t.action && (
+        <button
+          onClick={() => {
+            t.action!.run();
+            toastStore.set(null);
+          }}
+        >
+          {t.action.label}
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ---------- global UI state ----------
+export const ui = createStore<{ quickAdd: boolean; palette: boolean }>({ quickAdd: false, palette: false });
+export const openQuickAdd = () => ui.set((s) => ({ ...s, quickAdd: true }));
+export const openPalette = () => ui.set((s) => ({ ...s, palette: true }));
