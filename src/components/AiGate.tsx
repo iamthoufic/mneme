@@ -33,15 +33,15 @@ export function AiGate() {
         <span className="ic">{state === "needs-download" ? <Cpu size={18} /> : state === "needs-key" ? <KeyRound size={18} /> : <Sparkles size={18} />}</span>
         <h3>
           {state === "off" && "Turn on the AI helper"}
-          {state === "needs-key" && "Add your Gemini key"}
+          {state === "needs-key" && "Add an API key"}
           {state === "no-webgpu" && "On-device AI can't run here"}
           {state === "needs-download" && "Download the on-device model"}
         </h3>
       </div>
       <p className="muted" style={{ margin: "10px 0 18px" }}>
-        {state === "off" && "AI drafts flashcards and high-yield points for you. Use a free Gemini key from Google AI Studio, or a small model that runs on this device."}
-        {state === "needs-key" && "Get a free key at aistudio.google.com → Get API key, then paste it in Settings. It stays on this device."}
-        {state === "no-webgpu" && "This browser has no WebGPU. Use recent Chrome or Edge, or switch to a Gemini key."}
+        {state === "off" && "AI drafts flashcards and high-yield points for you. Paste a key from Gemini, OpenAI, Claude, Grok, DeepSeek and others, or run a small model on this device."}
+        {state === "needs-key" && "Pick a provider in Settings and paste its key. Gemini, Groq, Mistral and OpenRouter have free tiers. The key stays on this device."}
+        {state === "no-webgpu" && "This browser has no WebGPU. Use recent Chrome or Edge, or switch to an API key."}
         {state === "needs-download" && `${model.label} is ${model.size}. It downloads once, then works offline. Use Wi-Fi.`}
       </p>
       {prog && (

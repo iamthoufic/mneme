@@ -153,12 +153,16 @@ export function Toaster() {
 export const ui = createStore<{ quickAdd: boolean; palette: boolean; shortcuts: boolean }>({ quickAdd: false, palette: false, shortcuts: false });
 export const openShortcuts = () => ui.set((s) => ({ ...s, shortcuts: true }));
 
+const LABEL: Record<string, string> = { Enter: "↵ Enter", Shift: "⇧ Shift", Space: "Space", "←": "←", "→": "→" };
+
 /** Separate keycaps, no "+": reads faster and matches how the keys look. */
 export function Keys({ k }: { k: string[] }) {
   return (
     <span className="keys" aria-label={k.join(" ")}>
       {k.map((x, i) => (
-        <kbd key={i}>{x}</kbd>
+        <kbd key={i} className={x.length > 4 ? "wide" : undefined}>
+          {LABEL[x] ?? x}
+        </kbd>
       ))}
     </span>
   );

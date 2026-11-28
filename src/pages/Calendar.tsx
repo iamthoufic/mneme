@@ -164,74 +164,66 @@ function MonthView({ sel, today, idx, byId, onPick, onOpen }: { sel: DayKey; tod
   const cells = monthGrid(d.getFullYear(), d.getMonth());
   return (
     <div className="cal-wrap" style={{ height: "100%" }}>
-      <div className="cal" role="grid" style={{ "--rows": cells.length / 7 } as React.CSSProperties}>
-        {WD.map((w, i) => (
-          <div key={w} className={`h ${i === 0 || i === 6 ? "we" : ""}`}>
-            {w}
-          </div>
-        ))}
-        {cells.map((day) => {
-          const list = idx.due.get(day) ?? [];
-          const done = list.filter((x) => x.stage.doneOn).length;
-          const over = list.filter((x) => x.stage.status === "overdue").length;
-          const open = list.length - done - over;
-          const st = idx.studied.get(day)?.length ?? 0;
-          const out = fromKey(day).getMonth() !== d.getMonth();
-          // subject colour stripe: what is on this day at a glance
-          const colors = list.slice(0, 8).map((x) => byId.get(x.topic.subjectId)?.color ?? "var(--muted)");
-          return (
-            <button
-              key={day}
-              className={`cell-d ${out ? "out" : ""} ${day === sel ? "sel" : ""} ${day === today ? "is-today" : ""}`}
-              onClick={() => onPick(day)}
-              onDoubleClick={() => onOpen(day)}
-              aria-label={`${fmtLong(day)}: ${list.length} revisions`}
-            >
-              <span className="d">{fromKey(day).getDate()}</span>
-              <span className="bars-mini">
-                {over > 0 && (
-                  <span className="mini o">
-                    <i />
-                    {over} <span className="w">missed</span>
+      <div className="cal-month">
+        <div className="cal" role="grid" style={{ "--rows": cells.length / 7 } as React.CSSProperties}>
+          {WD.map((w, i) => (
+            <div key={w} className={`h ${i === 0 || i === 6 ? "we" : ""}`}>
+              {w}
+            </div>
+          ))}
+          {cells.map((day) => {
+            const list = idx.due.get(day) ?? [];
+            const done = list.filter((x) => x.stage.doneOn).length;
+            const over = list.filter((x) => x.stage.status === "overdue").length;
+            const open = list.length - done - over;
+            const isNew = (idx.studied.get(day)?.length ?? 0) > 0;
+            const out = fromKey(day).getMonth() !== d.getMonth();
+            // one number per day, coloured by what needs attention most
+            const tone = over ? "o" : open && day === today ? "t" : open ? "" : done ? "dn" : "";
+            const label = over ? `${over} missed` : open ? `${open} due` : done ? `${done} done` : "";
+            return (
+              <button
+                key={day}
+                className={`cell-d ${out ? "out" : ""} ${day === sel ? "sel" : ""} ${day === today ? "is-today" : ""}`}
+                onClick={() => onPick(day)}
+                onDoubleClick={() => onOpen(day)}
+                aria-label={`${fmtLong(day)}: ${list.length} revisions${over ? `, ${over} missed` : ""}`}
+              >
+                <span className="cell-top">
+                  <span>
+                    <span className="d" style={{ display: "inline-grid" }}>{fromKey(day).getDate()}</span>
+                    {isNew && <span className="newdot" title="New topic studied" />}
                   </span>
-                )}
-                {open > 0 && (
-                  <span className={`mini ${day === today ? "t" : "p"}`}>
-                    <i />
-                    {open} <span className="w">due</span>
-                  </span>
-                )}
-                {done > 0 && (
-                  <span className="mini dn">
-                    <i />
-                    {done} <span className="w">done</span>
-                  </span>
-                )}
-                {st > 0 && (
-                  <span className="mini n">
-                    <i />
-                    {st} <span className="w">new</span>
-                  </span>
-                )}
-              </span>
-              {colors.length > 0 && (
-                <span className="density" aria-hidden>
-                  {colors.map((c, i) => (
-                    <b key={i} style={{ background: c }} />
-                  ))}
+                  {list.length > 0 && <span className={`cnt ${tone}`}>{list.length}</span>}
                 </span>
-              )}
-            </button>
-          );
-        })}
+                {list.length > 0 && (
+                  <span className="daybar" title={label}>
+                    {done > 0 && <b className="dn" style={{ flex: done }} />}
+                    {over > 0 && <b className="o" style={{ flex: over }} />}
+                    {open > 0 && <b className={day === today ? "t" : "p"} style={{ flex: open }} />}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <div className="cal-legend" aria-hidden>
+          <span><i style={{ background: "var(--done-fill)" }} /> Done</span>
+          <span><i style={{ background: "var(--overdue-fill)" }} /> Missed</span>
+          <span><i style={{ background: "var(--today-fill)" }} /> Due today</span>
+          <span><i style={{ background: "var(--line-strong)" }} /> Upcoming</span>
+          <span><span className="newdot" style={{ margin: 0, border: "1.5px solid var(--muted)", width: 7, height: 7, borderRadius: "50%" }} /> New topic</span>
+        </div>
       </div>
 
-      <aside className="side-list" style={{ minHeight: 0, height: "100%" }}>
-        <div className="sub">{relative(sel, today).replace(/^./, (c) => c.toUpperCase())}</div>
-        <h2 className="display" style={{ fontSize: 30, margin: "4px 0 12px", letterSpacing: "-0.035em" }}>
-          {weekday(sel, false)}, {fromKey(sel).getDate()} {fmtMonth(fromKey(sel).getFullYear(), fromKey(sel).getMonth()).split(" ")[0]}
-        </h2>
-        <div className="scroll-y fade-edge" style={{ flex: 1, minHeight: 0, margin: "0 -8px", padding: "0 8px" }}>
+      <aside className="cal-panel">
+        <div className="panel-head">
+          <div className="eyebrow">{relative(sel, today)}</div>
+          <h2 className="display" style={{ fontSize: 26, marginTop: 6, letterSpacing: "-0.035em" }}>
+            {weekday(sel, false)}, {fromKey(sel).getDate()} {fmtMonth(fromKey(sel).getFullYear(), fromKey(sel).getMonth()).split(" ")[0]}
+          </h2>
+        </div>
+        <div className="panel-body">
           <DayList day={sel} today={today} idx={idx} byId={byId} compact />
         </div>
       </aside>

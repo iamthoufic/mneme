@@ -1,9 +1,10 @@
-// Optional AI. Two providers, both chosen by the user in Settings:
-//  - Gemini: the user's own free API key from Google AI Studio, called straight from the browser.
-//    The key is stored only on this device and never sent anywhere except Google.
+// Optional AI, chosen by the user in Settings:
+//  - API key: the user's own key for Gemini, OpenAI, Claude, Grok, Perplexity, DeepSeek, Qwen, Kimi,
+//    Mistral, Groq or OpenRouter (see providers.ts). The key is stored only on this device.
 //  - On-device: a small open-weight model run in the browser with WebLLM (WebGPU).
 //    Downloads once (~1 GB), then works offline. Nothing leaves the device.
 import { settings, createStore } from "./store";
+import { chat, providerById } from "./providers";
 
 export const LOCAL_MODELS = [
   { id: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", label: "Qwen 2.5 1.5B", size: "≈1.6 GB", note: "Best quality of the small ones" },
@@ -20,53 +21,12 @@ export type AiState = "off" | "needs-key" | "no-webgpu" | "needs-download" | "re
 /** What stands between the user and a working AI call. Never start a request unless this is "ready". */
 export function aiState(): AiState {
   const s = settings.get();
-  if (s.aiProvider === "gemini") return s.geminiKey ? "ready" : "needs-key";
+  if (s.aiProvider === "key") return s.apiKeys[s.keyProvider] ? "ready" : "needs-key";
   if (s.aiProvider === "local") {
     if (!hasWebGPU()) return "no-webgpu";
     return engine && engineModel === s.localModel ? "ready" : "needs-download";
   }
   return "off";
-}
-
-// ---------- Gemini ----------
-const GEMINI = "https://generativelanguage.googleapis.com/v1beta";
-
-export async function listGeminiModels(key: string): Promise<string[]> {
-  const res = await fetch(`${GEMINI}/models?pageSize=200`, { headers: { "x-goog-api-key": key } });
-  if (!res.ok) throw new Error(res.status === 400 || res.status === 403 ? "That key was rejected by Google." : `Google returned ${res.status}`);
-  const data = (await res.json()) as { models?: { name: string; supportedGenerationMethods?: string[] }[] };
-  return (data.models ?? [])
-    .filter((m) => m.supportedGenerationMethods?.includes("generateContent"))
-    .map((m) => m.name.replace(/^models\//, ""))
-    .filter((n) => /^gemini/.test(n) && !/(tts|image|embedding|audio|live|robotics|computer)/.test(n))
-    .sort(rankGemini);
-}
-
-/** Prefer stable Flash models (fast, generous free tier), newest first. */
-function rankGemini(a: string, b: string) {
-  const score = (n: string) => (n.includes("flash") ? 0 : 2) + (n.includes("lite") ? 1 : 0) + (/preview|exp/.test(n) ? 3 : 0);
-  const ver = (n: string) => parseFloat(n.match(/gemini-(\d+(?:\.\d+)?)/)?.[1] ?? "0");
-  return score(a) - score(b) || ver(b) - ver(a);
-}
-
-async function gemini(prompt: string, json: boolean): Promise<string> {
-  const s = settings.get();
-  const model = s.geminiModel || "gemini-flash-latest";
-  const res = await fetch(`${GEMINI}/models/${model}:generateContent`, {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-goog-api-key": s.geminiKey },
-    body: JSON.stringify({
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.4, ...(json ? { responseMimeType: "application/json" } : {}) },
-    }),
-  });
-  if (!res.ok) {
-    const msg = await res.text();
-    if (res.status === 429) throw new Error("Gemini free-tier limit reached. Try again in a minute.");
-    throw new Error(`Gemini error ${res.status}: ${msg.slice(0, 160)}`);
-  }
-  const data = await res.json();
-  return data.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("") ?? "";
 }
 
 // ---------- On-device (WebLLM) ----------
@@ -75,7 +35,7 @@ let engine: Engine | null = null;
 let engineModel = "";
 
 export async function loadLocal(model = settings.get().localModel): Promise<Engine> {
-  if (!hasWebGPU()) throw new Error("This browser has no WebGPU. Use Chrome on Android or desktop, or switch to Gemini.");
+  if (!hasWebGPU()) throw new Error("This browser has no WebGPU. Use Chrome on Android or desktop, or use an API key.");
   if (engine && engineModel === model) return engine;
   const webllm = await import("@mlc-ai/web-llm");
   localProgress.set({ text: "Starting…", progress: 0 });
@@ -103,7 +63,10 @@ async function local(prompt: string): Promise<string> {
 // ---------- tasks ----------
 async function run(prompt: string, json = false) {
   const p = settings.get().aiProvider;
-  if (p === "gemini") return gemini(prompt, json);
+  if (p === "key") {
+    const s = settings.get();
+    return chat(providerById(s.keyProvider), s.apiKeys[s.keyProvider] ?? "", s.apiModels[s.keyProvider] ?? "", prompt, json);
+  }
   if (p === "local") return local(prompt);
   throw new Error("Turn on AI in Settings first.");
 }

@@ -3,13 +3,13 @@ import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useNaviga
 import { IAdd, ICalendar, ICards, IKeys, IMore, INotes, IProgress, ISearch, ISettings, ISidebar, IToday, ITopics } from "./components/icons";
 import { Composer } from "./components/Composer";
 import { AiGate } from "./components/AiGate";
-import { Keys, Logo, Mark, Modal, Toaster, openPalette, openQuickAdd, openShortcuts, ui, useSubjects, useToday, useTopics } from "./components/ui";
+import { Keys, Logo, Modal, Toaster, openPalette, openQuickAdd, openShortcuts, ui, useSubjects, useToday, useTopics } from "./components/ui";
 import { useStore, settings, setSetting } from "./lib/store";
 
 const toggleSidebar = () => setSetting("sidebarCollapsed", !settings.get().sidebarCollapsed);
 import { account, cloudAvailable } from "./lib/sync";
 import { pending } from "./lib/schedule";
-import { modKey } from "./lib/device";
+import { altKey, modKey } from "./lib/device";
 import Today from "./pages/Today";
 
 const Calendar = lazy(() => import("./pages/Calendar"));
@@ -23,14 +23,15 @@ const More = lazy(() => import("./pages/More"));
 
 /** `go` is the second key after G (Gmail / Linear style). */
 export const NAV = [
-  { to: "/", label: "Today", icon: IToday, end: true, go: "T" },
-  { to: "/calendar", label: "Calendar", icon: ICalendar, go: "C" },
-  { to: "/topics", label: "Topics", icon: ITopics, go: "O" },
-  { to: "/review", label: "Flashcards", icon: ICards, go: "F" },
-  { to: "/notes", label: "Daily notes", icon: INotes, go: "D" },
-  { to: "/stats", label: "Progress", icon: IProgress, go: "P" },
+  { to: "/", label: "Today", icon: IToday, end: true, go: "1" },
+  { to: "/calendar", label: "Calendar", icon: ICalendar, go: "2" },
+  { to: "/topics", label: "Topics", icon: ITopics, go: "3" },
+  { to: "/review", label: "Flashcards", icon: ICards, go: "4" },
+  { to: "/notes", label: "Daily notes", icon: INotes, go: "5" },
+  { to: "/stats", label: "Progress", icon: IProgress, go: "6" },
 ];
-const GO: Record<string, string> = { ...Object.fromEntries(NAV.map((n) => [n.go.toLowerCase(), n.to])), s: "/settings" };
+/** Alt (⌥ on Mac) + number jumps between pages. Ctrl/⌘ + number is taken by the browser for tabs. */
+const GO: Record<string, string> = { ...Object.fromEntries(NAV.map((n) => [`Digit${n.go}`, n.to])), Digit7: "/settings" };
 
 function useTheme() {
   const { theme } = useStore(settings);
@@ -73,12 +74,11 @@ function Sidebar() {
   return (
     <nav className={`sidebar ${rail ? "rail" : ""}`} aria-label="Main">
       <div className="brand">
-        <NavLink to="/" aria-label="Mneme home" className="brand-link">
-          {rail ? <Mark size={24} /> : <Logo size={25} />}
+        {toggle}
+        <NavLink to="/" aria-label="Mneme home" className="brand-link lbl">
+          <Logo size={23} />
         </NavLink>
-        {!rail && toggle}
       </div>
-      {rail && <div className="rail-toggle">{toggle}</div>}
       <button className="btn primary on-light add-topics" onClick={openQuickAdd} data-tip={rail ? "Add topics  N" : undefined}>
         <IAdd size={19} />
         <span className="lbl">Add topics</span>
@@ -94,12 +94,12 @@ function Sidebar() {
         </span>
       </button>
       {NAV.map(({ to, label, icon: Icon, end, go }) => (
-        <NavLink key={to} to={to} end={end} className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`} data-tip={rail ? `${label}  G ${go}` : undefined}>
+        <NavLink key={to} to={to} end={end} className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`} data-tip={rail ? `${label}  ${altKey()} ${go}` : undefined}>
           <Icon />
           <span className="lbl">{label}</span>
           <span className="end">
             <span className="hint lbl">
-              <Keys k={["G", go]} />
+              <Keys k={[altKey(), go]} />
             </span>
             {to === "/" && <DueBadge />}
           </span>
@@ -115,11 +115,11 @@ function Sidebar() {
             <kbd>?</kbd>
           </span>
         </button>
-        <NavLink to="/settings" className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`} data-tip={rail ? "Settings  G S" : undefined}>
+        <NavLink to="/settings" className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`} data-tip={rail ? `Settings  ${altKey()} 7` : undefined}>
           <ISettings />
           <span className="lbl">Settings</span>
           <span className="end hint lbl">
-            <Keys k={["G", "S"]} />
+            <Keys k={[altKey(), "7"]} />
           </span>
         </NavLink>
       </div>
@@ -177,8 +177,8 @@ function Palette({ onClose }: { onClose: () => void }) {
     const w = q.trim().toLowerCase();
     const actions = [
       { key: "add", label: "Add topics", hint: ["N"], icon: IAdd, run: openQuickAdd },
-      ...NAV.map((n) => ({ key: n.to, label: n.label, hint: ["G", n.go], icon: n.icon, run: () => nav(n.to) })),
-      { key: "settings", label: "Settings", hint: ["G", "S"], icon: ISettings, run: () => nav("/settings") },
+      ...NAV.map((n) => ({ key: n.to, label: n.label, hint: [altKey(), n.go], icon: n.icon, run: () => nav(n.to) })),
+      { key: "settings", label: "Settings", hint: [altKey(), "7"], icon: ISettings, run: () => nav("/settings") },
       { key: "keys", label: "Keyboard shortcuts", hint: ["?"], icon: IKeys, run: openShortcuts },
       { key: "sidebar", label: "Show or hide sidebar", hint: [modKey(), "B"], icon: ISidebar, run: toggleSidebar },
     ].filter((a) => !w || a.label.toLowerCase().includes(w));
@@ -241,7 +241,7 @@ const SHORTCUTS: ShortcutGroup[] = [
       ["Show / hide sidebar", [modKey(), "B"]],
     ],
   ],
-  ["Go to", [...NAV.map((n): [string, string[]] => [n.label, ["G", n.go]]), ["Settings", ["G", "S"]]]],
+  ["Go to", [...NAV.map((n): [string, string[]] => [n.label, [altKey(), n.go]]), ["Settings", [altKey(), "7"]]]],
   [
     "Calendar",
     [
@@ -269,28 +269,25 @@ const SHORTCUTS: ShortcutGroup[] = [
 
 function ShortcutSheet({ onClose }: { onClose: () => void }) {
   return (
-    <Modal onClose={onClose}>
-      <h2 className="section" style={{ marginBottom: 6 }}>
-        Keyboard shortcuts
-      </h2>
+    <Modal onClose={onClose} className="wide">
+      <div className="between" style={{ marginBottom: 6 }}>
+        <h2 className="section">Keyboard shortcuts</h2>
+        <Keys k={["?"]} />
+      </div>
       <p className="muted small" style={{ margin: "0 0 18px" }}>
-        On phones the same actions live in the bottom bar: + adds topics, and long-pressing the Mneme icon jumps straight to Add, Calendar or Flashcards.
+        On phones the same actions are one tap away: + adds topics, swipe left or right in the calendar, and long-press the Mneme home-screen icon for Add, Calendar or Flashcards.
       </p>
-      <div className="stack" style={{ gap: 20, maxHeight: "60vh", overflow: "auto" }}>
+      <div className="sc-grid" style={{ maxHeight: "62vh", overflow: "auto" }}>
         {SHORTCUTS.map(([group, rows]) => (
-          <div key={group}>
-            <div className="eyebrow" style={{ marginBottom: 10 }}>
-              {group}
-            </div>
-            <div className="shortcut-list">
-              {rows.map(([label, keys]) => (
-                <span key={label} style={{ display: "contents" }}>
-                  <span>{label}</span>
-                  <Keys k={keys} />
-                </span>
-              ))}
-            </div>
-          </div>
+          <section key={group} className="sc-card">
+            <div className="eyebrow">{group}</div>
+            {rows.map(([label, keys]) => (
+              <div key={label} className="sc-row">
+                <span>{label}</span>
+                <Keys k={keys} />
+              </div>
+            ))}
+          </section>
         ))}
       </div>
     </Modal>
@@ -320,32 +317,31 @@ function LaunchActions() {
 function Shortcuts() {
   const nav = useNavigate();
   useEffect(() => {
-    let gAt = 0;
     const k = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
       const typing = el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName);
       const s = ui.get();
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "b") {
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "b") {
         e.preventDefault();
         toggleSidebar();
         return;
       }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      if (mod && !e.altKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
         openPalette();
         return;
       }
-      if (typing || e.ctrlKey || e.metaKey || e.altKey || s.quickAdd || s.palette) return;
-      const key = e.key.toLowerCase();
-      if (Date.now() - gAt < 1200 && GO[key]) {
+      // Alt/⌥ + number works even while typing; use the physical key so ⌥ symbols on Mac don't matter
+      if (e.altKey && !mod && GO[e.code]) {
         e.preventDefault();
-        gAt = 0;
-        nav(GO[key]);
+        ui.set((x) => ({ ...x, quickAdd: false, palette: false, shortcuts: false }));
+        nav(GO[e.code]);
         return;
       }
-      if (key === "g") gAt = Date.now();
-      else if (key === "n") (e.preventDefault(), openQuickAdd());
-      else if (key === "/") (e.preventDefault(), openPalette());
+      if (typing || mod || e.altKey || s.quickAdd || s.palette) return;
+      if (e.key.toLowerCase() === "n") (e.preventDefault(), openQuickAdd());
+      else if (e.key === "/") (e.preventDefault(), openPalette());
       else if (e.key === "?") (e.preventDefault(), openShortcuts());
     };
     window.addEventListener("keydown", k);

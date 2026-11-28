@@ -21,3 +21,6 @@ export const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/
 
 /** The modifier key the user actually has. */
 export const modKey = () => (isMac() ? "⌘" : "Ctrl");
+
+/** Alt on Windows/Linux, Option on Mac. */
+export const altKey = () => (isMac() ? "⌥" : "Alt");

@@ -12,7 +12,7 @@ export default function Stats() {
   const today = useToday();
   const topics = useTopics() ?? [];
   const { list } = useSubjects();
-  const [range, setRange] = useState<Range>("6M");
+  const [range, setRange] = useState<Range>("1Y");
   const [mode, setMode] = useState<"days" | "weeks">("days");
   const [tip, setTip] = useState<Tip>(null);
 
@@ -32,6 +32,17 @@ export default function Stats() {
       }),
     );
   }, [act, today, weeks]);
+
+  // a month name above the first week that contains the 1st, never closer than 3 columns to the previous one
+  const monthLabels = useMemo(() => {
+    let last = -9;
+    return cols.map((c, i) => {
+      const first = c.find((x) => fromKey(x.day).getDate() === 1);
+      if (!first || i - last < 3) return "";
+      last = i;
+      return MONTH_SHORT[fromKey(first.day).getMonth()];
+    });
+  }, [cols]);
 
   const total = cols.flat().reduce((n, c) => n + c.revised + c.studied, 0);
   const max = Math.max(1, ...cols.flat().map((c) => c.revised + c.studied));
@@ -63,16 +74,16 @@ export default function Stats() {
       <h1 className="display">Progress</h1>
 
       <div className="tiles mt two-rows">
-        <Tile v={s.studied} k="Topics studied" />
-        <Tile v={s.revisionsDone} of={dueSoFar} k="Revisions done" tone="done" />
-        <Tile v={s.completed} of={s.studied} k="Finished all 7" />
-        <Tile v={s.overdueNow} k="Overdue now" tone="overdue" />
+        <Tile v={s.studied} k="Topics studied" ctx={`${s.studied * 7} revisions planned`} />
+        <Tile v={s.revisionsDone} of={dueSoFar} k="Revisions done" ctx="of those due so far" tone="done" meter={dueSoFar ? s.revisionsDone / dueSoFar : 0} />
+        <Tile v={s.completed} of={s.studied} k="Finished all 7" ctx="topics through D60" meter={s.studied ? s.completed / s.studied : 0} />
+        <Tile v={s.overdueNow} k="Overdue now" ctx={s.overdueNow ? "revisions waiting" : "all caught up"} tone="overdue" />
       </div>
       <div className="tiles mt-s two-rows">
-        <Tile v={streak(topics, today)} unit="days" k="Current streak" />
-        <Tile v={s.adherence} unit="%" k="Of due revisions done" bar={s.adherence / 100} />
-        <Tile v={s.onTimeRate} unit="%" k="Done on the day" bar={s.onTimeRate / 100} />
-        <Tile v={s.inProgress} k="Still in the ladder" />
+        <Tile v={streak(topics, today)} of="days" k="Current streak" ctx="days in a row with study or revision" />
+        <Tile v={s.adherence} unit="%" k="Revision rate" ctx="of due revisions done" meter={s.adherence / 100} />
+        <Tile v={s.onTimeRate} unit="%" k="On time" ctx="done on the scheduled day" meter={s.onTimeRate / 100} />
+        <Tile v={s.inProgress} k="In the ladder" ctx="topics with steps left" />
       </div>
 
       <section className="panel mt-l">
@@ -103,31 +114,26 @@ export default function Stats() {
 
         {mode === "days" ? (
           <>
-            <div className="heat-wrap">
-              <div className="heat-grid">
-                <span />
-                <div className="heat-months" style={{ gridTemplateColumns: `repeat(${weeks}, 13px)` }}>
-                  {cols.map((c, i) => {
-                    const first = c.find((x) => fromKey(x.day).getDate() === 1) ?? (i === 0 ? c[0] : undefined);
-                    return <span key={i}>{first ? MONTH_SHORT[fromKey(first.day).getMonth()] : ""}</span>;
-                  })}
-                </div>
-                <div className="heat-days">
-                  {["", "Mon", "", "Wed", "", "Fri", ""].map((d, i) => (
-                    <span key={i}>{d}</span>
-                  ))}
-                </div>
-                <div className="heat" onMouseLeave={() => setTip(null)}>
-                  {cols.flat().map((c) => (
-                    <i
-                      key={c.day}
-                      className={`${level(c.revised + c.studied)} ${c.future ? "fut" : ""}`}
-                      onMouseEnter={(e) =>
-                        showTip(e, c.future ? fmtShort(c.day) : `${c.revised} revised · ${c.studied} new · ${fmtShort(c.day, true)}`)
-                      }
-                    />
-                  ))}
-                </div>
+            <div className="heat-fluid" style={{ "--cols": weeks, "--max": weeks <= 13 ? "26px" : "1fr" } as React.CSSProperties} onMouseLeave={() => setTip(null)}>
+              <span />
+              <div className="mrow">
+                {monthLabels.map((m, i) => (
+                  <span key={i}>{m}</span>
+                ))}
+              </div>
+              <div className="dlab">
+                {["", "Mon", "", "Wed", "", "Fri", ""].map((d, i) => (
+                  <span key={i}>{d}</span>
+                ))}
+              </div>
+              <div className="cells">
+                {cols.flat().map((c) => (
+                  <i
+                    key={c.day}
+                    className={`${level(c.revised + c.studied)} ${c.future ? "fut" : ""}`}
+                    onMouseEnter={(e) => showTip(e, c.future ? fmtShort(c.day) : `${c.revised} revised · ${c.studied} new · ${fmtShort(c.day, true)}`)}
+                  />
+                ))}
               </div>
             </div>
             <div className="between mt-s">
@@ -233,18 +239,21 @@ export default function Stats() {
   );
 }
 
-function Tile({ v, k, of, unit, tone, bar }: { v: number; k: string; of?: number; unit?: string; tone?: string; bar?: number }) {
-  const ratio = bar ?? (of ? v / Math.max(1, of) : undefined);
+function Tile({ v, k, of, unit, tone, ctx, meter }: { v: number; k: string; of?: number | string; unit?: string; tone?: string; ctx?: string; meter?: number }) {
   return (
     <div className={`tile ${tone ?? ""}`}>
       <div className="v">
         {v}
-        {unit && <small>{unit}</small>}
-        {of !== undefined && <small>/{of}</small>}
+        {unit && <span className="unit">{unit}</span>}
+        {of !== undefined && <span className="of">{typeof of === "number" ? `of ${of}` : of}</span>}
       </div>
       <div className="k">{k}</div>
-      {ratio !== undefined && <span className="bar" style={{ width: `${Math.min(1, ratio) * 100}%`, color: tone === "done" ? "var(--done-fill)" : "var(--text-2)" }} />}
+      {ctx && <div className="ctx">{ctx}</div>}
+      {meter !== undefined && (
+        <div className="meter-mini" role="meter" aria-valuenow={Math.round(meter * 100)} aria-valuemin={0} aria-valuemax={100}>
+          <i style={{ width: `${Math.min(1, meter) * 100}%` }} />
+        </div>
+      )}
     </div>
   );
 }
-

@@ -27,9 +27,10 @@ export interface Settings {
   reminderTime: string; // "HH:MM"
   remindersOn: boolean;
   lastSubjectId?: string;
-  aiProvider: "off" | "gemini" | "local";
-  geminiKey: string;
-  geminiModel: string;
+  aiProvider: "off" | "key" | "local";
+  keyProvider: string;
+  apiKeys: Record<string, string>;
+  apiModels: Record<string, string>;
   localModel: string;
   lastNotified?: string;
   dismissedIntro?: boolean;
@@ -41,14 +42,25 @@ const DEFAULTS: Settings = {
   reminderTime: "07:30",
   remindersOn: false,
   aiProvider: "off",
-  geminiKey: "",
-  geminiModel: "",
+  keyProvider: "gemini",
+  apiKeys: {},
+  apiModels: {},
   localModel: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
 };
 
 function load(): Settings {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem("mneme.settings") || "{}") };
+    const raw = JSON.parse(localStorage.getItem("mneme.settings") || "{}");
+    // v1 stored a single Gemini key
+    if (raw.aiProvider === "gemini") {
+      raw.aiProvider = "key";
+      raw.keyProvider = "gemini";
+      raw.apiKeys = { gemini: raw.geminiKey ?? "" };
+      raw.apiModels = { gemini: raw.geminiModel ?? "" };
+    }
+    delete raw.geminiKey;
+    delete raw.geminiModel;
+    return { ...DEFAULTS, ...raw };
   } catch {
     return DEFAULTS;
   }

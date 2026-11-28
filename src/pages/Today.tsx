@@ -61,7 +61,7 @@ export default function Today() {
             <div className="between" style={{ alignItems: "flex-end", marginBottom: 10 }}>
               <span className="big-frac">
                 {v.doneToday.length}
-                <small>/{v.total}</small>
+                <small style={{ marginLeft: 6 }}>of {v.total}</small>
               </span>
               <span className="small muted" style={{ fontWeight: 650, textAlign: "right" }}>
                 topics revised
@@ -98,7 +98,7 @@ export default function Today() {
         <div className="tile">
           <div className="v">
             {v.streak}
-            <small>{v.streak === 1 ? "day" : "days"}</small>
+            <span className="of">{v.streak === 1 ? "day" : "days"}</span>
           </div>
           <div className="k">Streak</div>
         </div>

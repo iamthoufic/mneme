@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
-  Download, Upload, LogOut, Bell, CalendarPlus, Trash2, Cpu, KeyRound, Moon, Sun, Smartphone, Tablet, Laptop, Monitor,
+  Download, Upload, LogOut, Bell, CalendarPlus, Trash2, Moon, Sun, Smartphone, Tablet, Laptop, Monitor,
   Cloud, HardDrive, Palette, Sparkles, Tags, Database, Keyboard, Check, Plus, ShieldCheck,
 } from "lucide-react";
 import { account, cloudAvailable, signIn, signOut } from "../lib/sync";
 import { settings, setSetting, useStore, type Settings as S } from "../lib/store";
 import { download, enableReminders, exportBackup, exportIcs, importBackup, maybeRemind, notifySupported } from "../lib/tasks";
-import { hasWebGPU, listGeminiModels, loadLocal, localProgress, LOCAL_MODELS } from "../lib/ai";
+import { AiSettings } from "../components/AiSettings";
 import { db, type Subject } from "../lib/db";
 import { addSubject, deleteSubject, updateSubject } from "../lib/repo";
 import { SUBJECT_COLORS } from "../lib/subjects";
@@ -146,32 +146,15 @@ function SwatchPicker({ subject }: { subject: Subject }) {
 export default function Settings() {
   const s = useStore(settings);
   const acc = useStore(account);
-  const prog = useStore(localProgress);
   const { list } = useSubjects();
   const dirty = useLiveQuery(async () => (await db.topics.where("dirty").equals(1).count()) + (await db.cards.where("dirty").equals(1).count()), []) ?? 0;
   const counts = useLiveQuery(async () => ({ topics: await db.topics.count(), cards: await db.cards.count() }), []);
-  const [models, setModels] = useState<string[]>([]);
-  const [checking, setChecking] = useState(false);
   const [newSubject, setNewSubject] = useState("");
   const file = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (location.hash) document.querySelector(location.hash)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
-
-  const checkKey = async () => {
-    setChecking(true);
-    try {
-      const m = await listGeminiModels(s.geminiKey.trim());
-      setModels(m);
-      if (!s.geminiModel || !m.includes(s.geminiModel)) setSetting("geminiModel", m[0] ?? "");
-      toast(`Key works. ${m.length} models available.`);
-    } catch (e) {
-      toast((e as Error).message);
-    } finally {
-      setChecking(false);
-    }
-  };
 
   return (
     <div className="page">
@@ -270,7 +253,7 @@ export default function Settings() {
         </Cell>
 
         {/* ---------- shortcuts ---------- */}
-        <Cell icon={Keyboard} title="Shortcuts" help="Press ? anywhere to see them. N adds topics, G then a letter jumps between pages." className="half">
+        <Cell icon={Keyboard} title="Shortcuts" help="Press ? anywhere to see them. N adds topics, Alt + 1–7 jumps between pages, Ctrl + B hides the sidebar." className="half">
           <div>
             <button className="btn" onClick={openShortcuts}>
               <Keyboard size={16} /> Show all shortcuts
@@ -279,91 +262,8 @@ export default function Settings() {
         </Cell>
 
         {/* ---------- AI ---------- */}
-        <Cell icon={Sparkles} title="AI helper" id="ai" help="Optional. Drafts flashcards and high-yield points for a topic. Your key stays on this device.">
-          <div className="seg" style={{ alignSelf: "flex-start" }}>
-            {(
-              [
-                ["off", "Off"],
-                ["gemini", "Gemini key"],
-                ["local", "On-device"],
-              ] as [S["aiProvider"], string][]
-            ).map(([v, label]) => (
-              <button key={v} className={s.aiProvider === v ? "on" : ""} onClick={() => setSetting("aiProvider", v)}>
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {s.aiProvider === "gemini" && (
-            <div className="stack">
-              <p className="small muted" style={{ margin: 0 }}>
-                Free key: <strong>aistudio.google.com → Get API key</strong>. A Gemini app subscription (including the student plan) doesn't include API access, but the free AI
-                Studio key is enough.
-              </p>
-              <div className="hstack">
-                <div style={{ position: "relative", flex: "1 1 300px" }}>
-                  <KeyRound size={16} style={{ position: "absolute", left: 14, top: 15, color: "var(--muted)" }} />
-                  <input
-                    className="input"
-                    type="password"
-                    autoComplete="off"
-                    style={{ paddingLeft: 40 }}
-                    placeholder="Paste your Gemini API key"
-                    value={s.geminiKey}
-                    onChange={(e) => setSetting("geminiKey", e.target.value.trim())}
-                  />
-                </div>
-                <button className="btn" disabled={!s.geminiKey || checking} onClick={checkKey}>
-                  {checking ? "Checking…" : "Check key"}
-                </button>
-              </div>
-              {(models.length > 0 || s.geminiModel) && (
-                <label className="field">
-                  <span>Model</span>
-                  <select className="select" value={s.geminiModel} onChange={(e) => setSetting("geminiModel", e.target.value)}>
-                    {(models.length ? models : [s.geminiModel]).map((m) => (
-                      <option key={m}>{m}</option>
-                    ))}
-                  </select>
-                </label>
-              )}
-            </div>
-          )}
-
-          {s.aiProvider === "local" &&
-            (!hasWebGPU() ? (
-              <p className="muted">This browser has no WebGPU, so on-device models can't run. Use recent Chrome or Edge.</p>
-            ) : (
-              <div className="stack">
-                <p className="small muted" style={{ margin: 0 }}>
-                  An open-weight model running in your browser (WebLLM). One download, then offline and private. Less accurate than Gemini; check every card.
-                </p>
-                <div className="themes">
-                  {LOCAL_MODELS.map((m) => (
-                    <button key={m.id} className={`theme-card ${s.localModel === m.id ? "on" : ""}`} onClick={() => setSetting("localModel", m.id)}>
-                      <span className="label">
-                        <Cpu size={16} /> {m.label}
-                        <span className="tick">{s.localModel === m.id && <Check size={12} strokeWidth={3.5} />}</span>
-                      </span>
-                      <span className="small muted" style={{ padding: "0 2px" }}>
-                        {m.size} · {m.note}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-                <div className="hstack">
-                  <button className="btn" disabled={!!prog} onClick={() => loadLocal().then(() => toast("Model ready")).catch((e) => (localProgress.set(null), toast(e.message)))}>
-                    <Download size={16} /> {prog ? "Downloading…" : "Download & load"}
-                  </button>
-                  {prog && <span className="muted small">{Math.round(prog.progress * 100)}%</span>}
-                </div>
-                {prog && (
-                  <div className="progress">
-                    <i style={{ width: `${prog.progress * 100}%` }} />
-                  </div>
-                )}
-              </div>
-            ))}
+        <Cell icon={Sparkles} title="AI helper" id="ai" help="Optional. Drafts flashcards and high-yield points for a topic. Bring a key from any major provider, or run a small model on this device.">
+          <AiSettings />
         </Cell>
 
         {/* ---------- subjects ---------- */}
