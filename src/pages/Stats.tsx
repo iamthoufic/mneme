@@ -150,7 +150,7 @@ export default function Stats() {
                   className="wb"
                   onMouseEnter={(e) => showTip(e, `Week of ${fmtShort(w.start)}: ${w.revised} revised · ${w.studied} new`)}
                 >
-                  <b style={{ height: `${(w.revised / wMax) * 100}%`, background: "var(--done)" }} />
+                  <b style={{ height: `${(w.revised / wMax) * 100}%`, background: "var(--done-fill)" }} />
                   <b style={{ height: `${(w.studied / wMax) * 100}%`, background: "var(--text-2)" }} />
                 </div>
               ))}
@@ -161,7 +161,7 @@ export default function Stats() {
               ))}
             </div>
             <div className="legend mt-s">
-              <i style={{ background: "var(--done)" }} /> Revised <span style={{ width: 10 }} />
+              <i style={{ background: "var(--done-fill)" }} /> Revised <span style={{ width: 10 }} />
               <i style={{ background: "var(--text-2)" }} /> New topics
             </div>
           </>
@@ -183,8 +183,8 @@ export default function Stats() {
                 <div key={d} className="meter">
                   <span className="lab">D{d}</span>
                   <span className="track2" title={`${l.done} done, ${missed} missed`}>
-                    <b style={{ width: `${l.due ? (l.done / l.due) * 100 : 0}%`, background: "var(--done)" }} />
-                    <b style={{ width: `${l.due ? (missed / l.due) * 100 : 0}%`, background: "var(--overdue)", opacity: 0.75 }} />
+                    <b style={{ width: `${l.due ? (l.done / l.due) * 100 : 0}%`, background: "var(--done-fill)" }} />
+                    <b style={{ width: `${l.due ? (missed / l.due) * 100 : 0}%`, background: "var(--overdue-fill)", opacity: 0.8 }} />
                   </span>
                   <span className="val">
                     <strong>{l.due ? `${pct}%` : "–"}</strong>
@@ -243,7 +243,7 @@ function Tile({ v, k, of, unit, tone, bar }: { v: number; k: string; of?: number
         {of !== undefined && <small>/{of}</small>}
       </div>
       <div className="k">{k}</div>
-      {ratio !== undefined && <span className="bar" style={{ width: `${Math.min(1, ratio) * 100}%`, color: tone === "done" ? "var(--done)" : "var(--text-2)" }} />}
+      {ratio !== undefined && <span className="bar" style={{ width: `${Math.min(1, ratio) * 100}%`, color: tone === "done" ? "var(--done-fill)" : "var(--text-2)" }} />}
     </div>
   );
 }

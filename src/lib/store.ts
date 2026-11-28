@@ -33,6 +33,7 @@ export interface Settings {
   localModel: string;
   lastNotified?: string;
   dismissedIntro?: boolean;
+  sidebarCollapsed?: boolean;
 }
 
 const DEFAULTS: Settings = {

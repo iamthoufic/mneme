@@ -48,7 +48,7 @@ export default function Today() {
   const pct = v.total ? Math.round((v.doneToday.length / v.total) * 100) : 0;
 
   return (
-    <div className="page">
+    <div className="page fill">
       <header className="between" style={{ alignItems: "flex-end" }}>
         <div>
           <div className="sub">{fmtLong(today)}</div>
@@ -104,8 +104,8 @@ export default function Today() {
         </div>
       </div>
 
-      <div className="grid-2 mt-l">
-        <section>
+      <div className="grid-2 today-body fill-body">
+        <section className="task-scroll">
           {topics.length === 0 ? (
             <div className="empty">
               <strong>Add the first topic you studied today.</strong>
@@ -174,7 +174,7 @@ export default function Today() {
           )}
         </section>
 
-        <aside className="stack" style={{ gap: 28 }}>
+        <aside className="stack today-aside" style={{ gap: 28 }}>
           <div>
             <div className="between" style={{ marginBottom: 12 }}>
               <h2 className="section">Next 7 days</h2>

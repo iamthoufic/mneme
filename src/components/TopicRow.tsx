@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import type { Subject, Topic } from "../lib/db";
 import { fmtShort, relative, type DayKey } from "../lib/dates";
-import { nextUpcoming, pending, stages, isComplete } from "../lib/schedule";
+import { nextUpcoming, pending, stages, isComplete, type Stage } from "../lib/schedule";
 import { completeDue, undoStages } from "../lib/repo";
 import { Check, SubjectTag, Track, toast } from "./ui";
 
@@ -50,13 +50,7 @@ export function TopicRow({ topic, subject, today, mode }: { topic: Topic; subjec
         </div>
       </div>
       <div className="right">
-        {mode === "due" &&
-          due.map((s) => (
-            <span key={s.index} className={`tag ${s.status}`}>
-              {s.label}
-              {s.status === "overdue" ? ` · ${s.late}d late` : " · today"}
-            </span>
-          ))}
+        {mode === "due" && <DueChips stages={due} />}
         {mode === "doneToday" &&
           doneToday.map((s) => (
             <span key={s.index} className="tag done">
@@ -74,5 +68,26 @@ export function TopicRow({ topic, subject, today, mode }: { topic: Topic; subjec
         <Track topic={topic} today={today} />
       </div>
     </Link>
+  );
+}
+
+/** One chip for all missed steps (they are revised together), one for today's step. */
+function DueChips({ stages: due }: { stages: Stage[] }) {
+  const missed = due.filter((s) => s.status === "overdue");
+  const todays = due.filter((s) => s.status === "today");
+  const range = missed.length > 1 ? `${missed[0].label}–${missed[missed.length - 1].label}` : missed[0]?.label;
+  return (
+    <>
+      {missed.length > 0 && (
+        <span className="tag overdue" title={missed.map((s) => `${s.label}: ${s.late}d late`).join("\n")}>
+          {range} · {missed.length > 1 ? `${missed.length} missed` : `${missed[0].late}d late`}
+        </span>
+      )}
+      {todays.map((s) => (
+        <span key={s.index} className="tag today">
+          {s.label} · today
+        </span>
+      ))}
+    </>
   );
 }

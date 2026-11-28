@@ -1,10 +1,12 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { CalendarDays, Home, Layers, LibraryBig, BarChart3, NotebookPen, Settings as Cog, Plus, Search, Menu, Keyboard } from "lucide-react";
+import { IAdd, ICalendar, ICards, IKeys, IMore, INotes, IProgress, ISearch, ISettings, ISidebar, IToday, ITopics } from "./components/icons";
 import { Composer } from "./components/Composer";
 import { AiGate } from "./components/AiGate";
 import { Keys, Logo, Mark, Modal, Toaster, openPalette, openQuickAdd, openShortcuts, ui, useSubjects, useToday, useTopics } from "./components/ui";
-import { useStore, settings } from "./lib/store";
+import { useStore, settings, setSetting } from "./lib/store";
+
+const toggleSidebar = () => setSetting("sidebarCollapsed", !settings.get().sidebarCollapsed);
 import { account, cloudAvailable } from "./lib/sync";
 import { pending } from "./lib/schedule";
 import { modKey } from "./lib/device";
@@ -21,12 +23,12 @@ const More = lazy(() => import("./pages/More"));
 
 /** `go` is the second key after G (Gmail / Linear style). */
 export const NAV = [
-  { to: "/", label: "Today", icon: Home, end: true, go: "T" },
-  { to: "/calendar", label: "Calendar", icon: CalendarDays, go: "C" },
-  { to: "/topics", label: "Topics", icon: LibraryBig, go: "O" },
-  { to: "/review", label: "Flashcards", icon: Layers, go: "F" },
-  { to: "/notes", label: "Daily notes", icon: NotebookPen, go: "D" },
-  { to: "/stats", label: "Progress", icon: BarChart3, go: "P" },
+  { to: "/", label: "Today", icon: IToday, end: true, go: "T" },
+  { to: "/calendar", label: "Calendar", icon: ICalendar, go: "C" },
+  { to: "/topics", label: "Topics", icon: ITopics, go: "O" },
+  { to: "/review", label: "Flashcards", icon: ICards, go: "F" },
+  { to: "/notes", label: "Daily notes", icon: INotes, go: "D" },
+  { to: "/stats", label: "Progress", icon: IProgress, go: "P" },
 ];
 const GO: Record<string, string> = { ...Object.fromEntries(NAV.map((n) => [n.go.toLowerCase(), n.to])), s: "/settings" };
 
@@ -64,28 +66,39 @@ function SyncPill() {
 }
 
 function Sidebar() {
+  const { sidebarCollapsed: rail } = useStore(settings);
+  const toggle = <button className="icon-btn" onClick={toggleSidebar} data-tip={`${rail ? "Show" : "Hide"} sidebar  ${modKey()}+B`} aria-label={rail ? "Show sidebar" : "Hide sidebar"}>
+    <ISidebar size={20} open={!rail} />
+  </button>;
   return (
-    <nav className="sidebar" aria-label="Main">
+    <nav className={`sidebar ${rail ? "rail" : ""}`} aria-label="Main">
       <div className="brand">
-        <Logo size={26} />
+        <NavLink to="/" aria-label="Mneme home" className="brand-link">
+          {rail ? <Mark size={24} /> : <Logo size={25} />}
+        </NavLink>
+        {!rail && toggle}
       </div>
-      <button className="btn primary on-light" style={{ justifyContent: "flex-start", marginBottom: 10 }} onClick={openQuickAdd}>
-        <Plus size={18} /> Add topics
-        <span style={{ marginLeft: "auto" }}>
+      {rail && <div className="rail-toggle">{toggle}</div>}
+      <button className="btn primary on-light add-topics" onClick={openQuickAdd} data-tip={rail ? "Add topics  N" : undefined}>
+        <IAdd size={19} />
+        <span className="lbl">Add topics</span>
+        <span className="end lbl">
           <kbd>N</kbd>
         </span>
       </button>
-      <button className="nav-item" onClick={openPalette}>
-        <Search size={19} /> Search
-        <span className="end">
+      <button className="nav-item" onClick={openPalette} data-tip={rail ? `Search  ${modKey()}+K` : undefined}>
+        <ISearch />
+        <span className="lbl">Search</span>
+        <span className="end lbl">
           <Keys k={[modKey(), "K"]} />
         </span>
       </button>
       {NAV.map(({ to, label, icon: Icon, end, go }) => (
-        <NavLink key={to} to={to} end={end} className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}>
-          <Icon size={19} /> {label}
+        <NavLink key={to} to={to} end={end} className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`} data-tip={rail ? `${label}  G ${go}` : undefined}>
+          <Icon />
+          <span className="lbl">{label}</span>
           <span className="end">
-            <span className="hint">
+            <span className="hint lbl">
               <Keys k={["G", go]} />
             </span>
             {to === "/" && <DueBadge />}
@@ -94,16 +107,18 @@ function Sidebar() {
       ))}
       <div className="grow" />
       <div className="sidebar-foot">
-        <SyncPill />
-        <button className="nav-item" onClick={openShortcuts}>
-          <Keyboard size={19} /> Shortcuts
-          <span className="end">
+        {!rail && <SyncPill />}
+        <button className="nav-item" onClick={openShortcuts} data-tip={rail ? "Shortcuts  ?" : undefined}>
+          <IKeys />
+          <span className="lbl">Shortcuts</span>
+          <span className="end lbl">
             <kbd>?</kbd>
           </span>
         </button>
-        <NavLink to="/settings" className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}>
-          <Cog size={19} /> Settings
-          <span className="end hint">
+        <NavLink to="/settings" className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`} data-tip={rail ? "Settings  G S" : undefined}>
+          <ISettings />
+          <span className="lbl">Settings</span>
+          <span className="end hint lbl">
             <Keys k={["G", "S"]} />
           </span>
         </NavLink>
@@ -121,30 +136,30 @@ function MobileChrome() {
         </NavLink>
         <div className="hstack" style={{ gap: 2 }}>
           <button className="btn ghost icon" onClick={openPalette} aria-label="Search">
-            <Search size={20} />
+            <ISearch size={21} />
           </button>
           <NavLink to="/settings" className="btn ghost icon" aria-label="Settings">
-            <Cog size={20} />
+            <ISettings size={21} />
           </NavLink>
         </div>
       </header>
       <nav className="bottom-nav" aria-label="Main">
         <NavLink to="/" end className={({ isActive }) => (isActive ? "active" : "")}>
-          <Home size={22} /> Today
+          <IToday size={23} /> Today
         </NavLink>
         <NavLink to="/calendar" className={({ isActive }) => (isActive ? "active" : "")}>
-          <CalendarDays size={22} /> Calendar
+          <ICalendar size={23} /> Calendar
         </NavLink>
         <button className="add-btn" onClick={openQuickAdd} aria-label="Add topics">
           <span className="plus">
-            <Plus size={24} strokeWidth={2.6} />
+            <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
           </span>
         </button>
         <NavLink to="/topics" className={({ isActive }) => (isActive ? "active" : "")}>
-          <LibraryBig size={22} /> Topics
+          <ITopics size={23} /> Topics
         </NavLink>
         <NavLink to="/more" className={({ isActive }) => (isActive ? "active" : "")}>
-          <Menu size={22} /> More
+          <IMore size={23} /> More
         </NavLink>
       </nav>
     </>
@@ -161,10 +176,11 @@ function Palette({ onClose }: { onClose: () => void }) {
   const results = useMemo(() => {
     const w = q.trim().toLowerCase();
     const actions = [
-      { key: "add", label: "Add topics", hint: ["N"], run: openQuickAdd },
-      ...NAV.map((n) => ({ key: n.to, label: `Go to ${n.label}`, hint: ["G", n.go], run: () => nav(n.to) })),
-      { key: "settings", label: "Go to Settings", hint: ["G", "S"], run: () => nav("/settings") },
-      { key: "keys", label: "Keyboard shortcuts", hint: ["?"], run: openShortcuts },
+      { key: "add", label: "Add topics", hint: ["N"], icon: IAdd, run: openQuickAdd },
+      ...NAV.map((n) => ({ key: n.to, label: n.label, hint: ["G", n.go], icon: n.icon, run: () => nav(n.to) })),
+      { key: "settings", label: "Settings", hint: ["G", "S"], icon: ISettings, run: () => nav("/settings") },
+      { key: "keys", label: "Keyboard shortcuts", hint: ["?"], icon: IKeys, run: openShortcuts },
+      { key: "sidebar", label: "Show or hide sidebar", hint: [modKey(), "B"], icon: ISidebar, run: toggleSidebar },
     ].filter((a) => !w || a.label.toLowerCase().includes(w));
     const found = w
       ? topics
@@ -172,7 +188,7 @@ function Palette({ onClose }: { onClose: () => void }) {
           .slice(0, 8)
           .map((t) => ({ key: t.id, label: t.title, hint: [] as string[], sub: byId.get(t.subjectId)?.short ?? "", color: byId.get(t.subjectId)?.color, run: () => nav(`/topic/${t.id}`) }))
       : [];
-    return [...found, ...actions] as { key: string; label: string; hint: string[]; sub?: string; color?: string; run: () => void }[];
+    return [...found, ...actions] as { key: string; label: string; hint: string[]; sub?: string; color?: string; icon?: (p: { size?: number }) => React.ReactNode; run: () => void }[];
   }, [q, topics, byId, nav]);
 
   const go = (i: number) => {
@@ -202,7 +218,7 @@ function Palette({ onClose }: { onClose: () => void }) {
       <div className="results">
         {results.map((r, i) => (
           <button key={r.key} className={`menu-item ${i === hl ? "hl" : ""}`} onMouseEnter={() => setHl(i)} onClick={() => go(i)}>
-            {r.color ? <span className="swatch sm" style={{ background: r.color, width: 14, height: 14, borderRadius: 4 }} /> : <Mark size={14} />}
+            <span className="ico-tile">{r.color ? <span className="swatch sm" style={{ background: r.color, width: 12, height: 12, borderRadius: 4 }} /> : r.icon ? <r.icon size={17} /> : null}</span>
             {r.label}
             <span className="right">{r.hint.length ? <Keys k={r.hint} /> : r.sub}</span>
           </button>
@@ -222,6 +238,7 @@ const SHORTCUTS: ShortcutGroup[] = [
       ["Search and jump", [modKey(), "K"]],
       ["Search (alternative)", ["/"]],
       ["This list", ["?"]],
+      ["Show / hide sidebar", [modKey(), "B"]],
     ],
   ],
   ["Go to", [...NAV.map((n): [string, string[]] => [n.label, ["G", n.go]]), ["Settings", ["G", "S"]]]],
@@ -308,6 +325,11 @@ function Shortcuts() {
       const el = e.target as HTMLElement;
       const typing = el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName);
       const s = ui.get();
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        toggleSidebar();
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         openPalette();
