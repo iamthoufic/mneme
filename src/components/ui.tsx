@@ -28,7 +28,7 @@ export function Logo({ size = 26 }: { size?: number }) {
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 10, color: "var(--text)" }}>
       <Mark size={size} />
-      <span style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: size * 0.95, letterSpacing: "-0.04em", lineHeight: 1 }}>
+      <span style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: size * 0.98, letterSpacing: "-0.05em", lineHeight: 1 }}>
         mneme
       </span>
     </span>
@@ -150,6 +150,18 @@ export function Toaster() {
 }
 
 // ---------- global UI state ----------
-export const ui = createStore<{ quickAdd: boolean; palette: boolean }>({ quickAdd: false, palette: false });
+export const ui = createStore<{ quickAdd: boolean; palette: boolean; shortcuts: boolean }>({ quickAdd: false, palette: false, shortcuts: false });
+export const openShortcuts = () => ui.set((s) => ({ ...s, shortcuts: true }));
+
+/** Separate keycaps, no "+": reads faster and matches how the keys look. */
+export function Keys({ k }: { k: string[] }) {
+  return (
+    <span className="keys" aria-label={k.join(" ")}>
+      {k.map((x, i) => (
+        <kbd key={i}>{x}</kbd>
+      ))}
+    </span>
+  );
+}
 export const openQuickAdd = () => ui.set((s) => ({ ...s, quickAdd: true }));
 export const openPalette = () => ui.set((s) => ({ ...s, palette: true }));

@@ -46,7 +46,7 @@ export default function Library() {
   const usedSubjects = list.filter((s) => topics.some((t) => t.subjectId === s.id));
 
   return (
-    <div className="page">
+    <div className="page fill">
       <h1 className="display">Topics</h1>
       <p className="sub" style={{ marginTop: 8 }}>
         Everything you have studied, by the day you studied it.
@@ -74,8 +74,8 @@ export default function Library() {
         ))}
       </div>
 
-      <div className="mt">
-        {groups.length === 0 && <p className="muted">{topics.length ? "Nothing matches." : "No topics yet. Add one from Today."}</p>}
+      <div className="fill-body scroll-y fade-edge mt" style={{ margin: "16px -8px 0", padding: "0 8px" }}>
+        {groups.length === 0 && <p className="muted" style={{ padding: "14px" }}>{topics.length ? "Nothing matches." : "No topics yet. Add one from Today."}</p>}
         {groups.map(([day, ts]) => (
           <section key={day}>
             <div className="date-head">

@@ -1,0 +1,82 @@
+import { useNavigate } from "react-router-dom";
+import { KeyRound, Cpu, Sparkles } from "lucide-react";
+import { aiState, loadLocal, localProgress, LOCAL_MODELS, type AiState } from "../lib/ai";
+import { createStore, settings, useStore } from "../lib/store";
+import { Modal, toast } from "./ui";
+
+const gate = createStore<AiState | null>(null);
+
+/** Returns true if AI can run now; otherwise explains what is missing. */
+export function requireAi(): boolean {
+  const s = aiState();
+  if (s === "ready") return true;
+  gate.set(s);
+  return false;
+}
+
+export function AiGate() {
+  const state = useStore(gate);
+  const prog = useStore(localProgress);
+  const { localModel } = useStore(settings);
+  const nav = useNavigate();
+  if (!state) return null;
+  const close = () => gate.set(null);
+  const model = LOCAL_MODELS.find((m) => m.id === localModel) ?? LOCAL_MODELS[0];
+  const goSettings = () => {
+    close();
+    nav("/settings#ai");
+  };
+
+  return (
+    <Modal onClose={close} className="sm">
+      <div className="cell-head">
+        <span className="ic">{state === "needs-download" ? <Cpu size={18} /> : state === "needs-key" ? <KeyRound size={18} /> : <Sparkles size={18} />}</span>
+        <h3>
+          {state === "off" && "Turn on the AI helper"}
+          {state === "needs-key" && "Add your Gemini key"}
+          {state === "no-webgpu" && "On-device AI can't run here"}
+          {state === "needs-download" && "Download the on-device model"}
+        </h3>
+      </div>
+      <p className="muted" style={{ margin: "10px 0 18px" }}>
+        {state === "off" && "AI drafts flashcards and high-yield points for you. Use a free Gemini key from Google AI Studio, or a small model that runs on this device."}
+        {state === "needs-key" && "Get a free key at aistudio.google.com → Get API key, then paste it in Settings. It stays on this device."}
+        {state === "no-webgpu" && "This browser has no WebGPU. Use recent Chrome or Edge, or switch to a Gemini key."}
+        {state === "needs-download" && `${model.label} is ${model.size}. It downloads once, then works offline. Use Wi-Fi.`}
+      </p>
+      {prog && (
+        <div className="stack" style={{ gap: 6, marginBottom: 16 }}>
+          <div className="progress">
+            <i style={{ width: `${prog.progress * 100}%` }} />
+          </div>
+          <span className="small muted">{Math.round(prog.progress * 100)}% downloaded</span>
+        </div>
+      )}
+      <div className="hstack" style={{ justifyContent: "flex-end" }}>
+        <button className="btn ghost" onClick={close}>
+          Not now
+        </button>
+        {state === "needs-download" ? (
+          <button
+            className="btn primary"
+            disabled={!!prog}
+            onClick={() =>
+              loadLocal()
+                .then(() => {
+                  close();
+                  toast("Model ready. Tap the AI button again.");
+                })
+                .catch((e) => (localProgress.set(null), toast(e.message)))
+            }
+          >
+            {prog ? "Downloading…" : "Download now"}
+          </button>
+        ) : (
+          <button className="btn primary" onClick={goSettings}>
+            Open AI settings
+          </button>
+        )}
+      </div>
+    </Modal>
+  );
+}

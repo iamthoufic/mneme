@@ -1,153 +1,321 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { useSubjects, useToday, useTopics, Check, SubjectTag } from "../components/ui";
-import { fmtLong, fmtMonth, fromKey, toKey, addDays, relative, type DayKey } from "../lib/dates";
+import { addDays, fmtLong, fmtMonth, fmtShort, fromKey, monthGrid, relative, weekOf, weekday, type DayKey } from "../lib/dates";
 import { stages, type Stage } from "../lib/schedule";
 import { setStageDone } from "../lib/repo";
 import { download, exportIcs } from "../lib/tasks";
-import type { Topic } from "../lib/db";
+import type { Subject, Topic } from "../lib/db";
 
+type View = "day" | "week" | "month";
+type Item = { topic: Topic; stage: Stage };
 const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+function useIndex(topics: Topic[], today: DayKey) {
+  return useMemo(() => {
+    const due = new Map<DayKey, Item[]>();
+    const studied = new Map<DayKey, Topic[]>();
+    for (const t of topics) {
+      for (const s of stages(t, today)) due.set(s.due, [...(due.get(s.due) ?? []), { topic: t, stage: s }]);
+      studied.set(t.studiedOn, [...(studied.get(t.studiedOn) ?? []), t]);
+    }
+    for (const l of due.values()) l.sort((a, b) => a.stage.index - b.stage.index);
+    return { due, studied };
+  }, [topics, today]);
+}
+
+function ItemRow({ it, subject, today, compact }: { it: Item; subject?: Subject; today: DayKey; compact?: boolean }) {
+  const { topic, stage } = it;
+  return (
+    <Link to={`/topic/${topic.id}`} className={`row ${stage.doneOn ? "is-done" : ""}`} style={{ padding: compact ? "10px 8px" : undefined }}>
+      <Check on={!!stage.doneOn} tone={stage.status} label={`Toggle ${stage.label} for ${topic.title}`} onClick={() => setStageDone(topic.id, stage.index, !stage.doneOn, today)} />
+      <div style={{ minWidth: 0 }}>
+        <div className="title" style={{ fontSize: compact ? 16 : 18 }}>
+          {topic.title}
+        </div>
+        <div className="meta">
+          <SubjectTag subject={subject} />
+          {stage.status === "overdue" && <span style={{ color: "var(--overdue)", fontWeight: 700 }}>{stage.late}d late</span>}
+        </div>
+      </div>
+      <span className={`tag ${stage.status === "upcoming" ? "" : stage.status}`}>{stage.label}</span>
+    </Link>
+  );
+}
 
 export default function Calendar() {
   const today = useToday();
   const topics = useTopics() ?? [];
   const { byId } = useSubjects();
   const [params, setParams] = useSearchParams();
-  const selected = params.get("d") ?? today;
-  const [cursor, setCursor] = useState(() => {
-    const d = fromKey(selected);
-    return { y: d.getFullYear(), m: d.getMonth() };
+  const view = (params.get("v") as View) || "month";
+  const sel = params.get("d") ?? today;
+  const idx = useIndex(topics, today);
+
+  const set = (patch: { v?: View; d?: DayKey }) => {
+    const next = new URLSearchParams(params);
+    if (patch.v) next.set("v", patch.v);
+    if (patch.d) next.set("d", patch.d);
+    setParams(next, { replace: true });
+  };
+
+  const step = (n: number) => {
+    if (view === "day") return set({ d: addDays(sel, n) });
+    if (view === "week") return set({ d: addDays(sel, 7 * n) });
+    const d = fromKey(sel);
+    const target = new Date(d.getFullYear(), d.getMonth() + n, 1);
+    const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+    target.setDate(Math.min(d.getDate(), last));
+    set({ d: `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, "0")}-${String(target.getDate()).padStart(2, "0")}` });
+  };
+
+  // keyboard: arrows move, T today, D/W/M switch view
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === "ArrowLeft") step(-1);
+      else if (e.key === "ArrowRight") step(1);
+      else if (view === "month" && e.key === "ArrowUp") set({ d: addDays(sel, -7) });
+      else if (view === "month" && e.key === "ArrowDown") set({ d: addDays(sel, 7) });
+      else if (e.key.toLowerCase() === "t") set({ d: today });
+      else if (["d", "w", "m"].includes(e.key.toLowerCase())) set({ v: ({ d: "day", w: "week", m: "month" } as const)[e.key.toLowerCase() as "d"] });
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
   });
 
-  // index every revision by its original due day
-  const byDay = useMemo(() => {
-    const m = new Map<DayKey, { topic: Topic; stage: Stage }[]>();
-    const studied = new Map<DayKey, Topic[]>();
-    for (const t of topics) {
-      for (const s of stages(t, today)) {
-        const l = m.get(s.due) ?? [];
-        l.push({ topic: t, stage: s });
-        m.set(s.due, l);
-      }
-      studied.set(t.studiedOn, [...(studied.get(t.studiedOn) ?? []), t]);
-    }
-    return { m, studied };
-  }, [topics, today]);
+  // swipe left/right on touch screens
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const swipe = {
+    onTouchStart: (e: React.TouchEvent) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }),
+    onTouchEnd: (e: React.TouchEvent) => {
+      const s = touch.current;
+      touch.current = null;
+      if (!s) return;
+      const dx = e.changedTouches[0].clientX - s.x;
+      const dy = e.changedTouches[0].clientY - s.y;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+    },
+  };
 
-  const cells = useMemo(() => {
-    const first = new Date(cursor.y, cursor.m, 1);
-    const start = addDays(toKey(first), -first.getDay());
-    return Array.from({ length: 42 }, (_, i) => addDays(start, i));
-  }, [cursor]);
-
-  const move = (n: number) => setCursor(({ y, m }) => ({ y: m + n < 0 ? y - 1 : m + n > 11 ? y + 1 : y, m: (m + n + 12) % 12 }));
-  const items = byDay.m.get(selected) ?? [];
-  const studied = byDay.studied.get(selected) ?? [];
+  const d = fromKey(sel);
+  const title =
+    view === "month"
+      ? fmtMonth(d.getFullYear(), d.getMonth())
+      : view === "week"
+        ? (() => {
+            const w = weekOf(sel);
+            return `${fmtShort(w[0])} – ${fmtShort(w[6])}`;
+          })()
+        : fmtLong(sel);
 
   return (
-    <div className="page">
-      <header className="between">
-        <h1 className="display">{fmtMonth(cursor.y, cursor.m)}</h1>
+    <div className="page fill cal-page" style={{ maxWidth: 1240 }}>
+      <header className="between" style={{ marginBottom: 18 }}>
+        <h1 className="display" style={{ fontSize: view === "day" ? "clamp(30px, 4vw, 48px)" : undefined }}>
+          {title}
+        </h1>
         <div className="hstack">
-          <button className="btn icon" onClick={() => move(-1)} aria-label="Previous month">
-            <ChevronLeft size={18} />
-          </button>
-          <button
-            className="btn"
-            onClick={() => {
-              const d = fromKey(today);
-              setCursor({ y: d.getFullYear(), m: d.getMonth() });
-              setParams({});
-            }}
-          >
-            Today
-          </button>
-          <button className="btn icon" onClick={() => move(1)} aria-label="Next month">
-            <ChevronRight size={18} />
-          </button>
-          <button className="btn ghost" onClick={async () => download(await exportIcs(), "mneme-revisions.ics")} title="Add upcoming revisions to Google Calendar">
+          <div className="seg" role="tablist" aria-label="View">
+            {(["day", "week", "month"] as View[]).map((v) => (
+              <button key={v} role="tab" aria-selected={view === v} className={view === v ? "on" : ""} onClick={() => set({ v })}>
+                {v[0].toUpperCase() + v.slice(1)}
+              </button>
+            ))}
+          </div>
+          <div className="hstack" style={{ gap: 4 }}>
+            <button className="btn icon" onClick={() => step(-1)} aria-label="Previous">
+              <ChevronLeft size={18} />
+            </button>
+            <button className="btn" onClick={() => set({ d: today })}>
+              Today
+            </button>
+            <button className="btn icon" onClick={() => step(1)} aria-label="Next">
+              <ChevronRight size={18} />
+            </button>
+          </div>
+          <button className="btn ghost desktop-only" onClick={async () => download(await exportIcs(), "mneme-revisions.ics")} title="Add upcoming revisions to Google Calendar">
             <Download size={16} /> .ics
           </button>
         </div>
       </header>
 
-      <div className="grid-2 mt">
-        <div className="cal" role="grid">
-          {WD.map((d) => (
-            <div key={d} className="h">
-              {d}
-            </div>
-          ))}
-          {cells.map((day) => {
-            const list = byDay.m.get(day) ?? [];
-            const done = list.filter((x) => x.stage.status === "done").length;
-            const over = list.filter((x) => x.stage.status === "overdue").length;
-            const open = list.length - done - over;
-            const isOut = fromKey(day).getMonth() !== cursor.m;
-            const st = byDay.studied.get(day)?.length ?? 0;
-            return (
-              <button
-                key={day}
-                className={`${isOut ? "out" : ""} ${day === selected ? "sel" : ""} ${day === today ? "is-today" : ""}`}
-                onClick={() => setParams({ d: day })}
-                aria-label={`${fmtLong(day)}: ${list.length} revisions`}
-              >
-                <span className="d">{fromKey(day).getDate()}</span>
-                {over > 0 && <span className="pill o">{over} missed</span>}
-                {open > 0 && <span className={`pill ${day === today ? "t" : "p"}`}>{open} due</span>}
-                {done > 0 && <span className="pill d2">{done} done</span>}
-                {st > 0 && <span className="pill s">+{st} new</span>}
-              </button>
-            );
-          })}
-        </div>
-
-        <aside>
-          <div className="sub">{relative(selected, today).replace(/^./, (c) => c.toUpperCase())}</div>
-          <h2 className="display" style={{ fontSize: 30, marginTop: 4 }}>
-            {fmtLong(selected)}
-          </h2>
-          <div className="list mt">
-            {items.length === 0 && <p className="muted">No revisions scheduled.</p>}
-            {items
-              .sort((a, b) => a.stage.index - b.stage.index)
-              .map(({ topic, stage }) => (
-                <Link key={topic.id + stage.index} to={`/topic/${topic.id}`} className={`row ${stage.doneOn ? "is-done" : ""}`} style={{ padding: "10px 8px" }}>
-                  <Check
-                    on={!!stage.doneOn}
-                    tone={stage.status}
-                    label={`Toggle ${stage.label} for ${topic.title}`}
-                    onClick={() => setStageDone(topic.id, stage.index, !stage.doneOn, today)}
-                  />
-                  <div style={{ minWidth: 0 }}>
-                    <div className="title" style={{ fontSize: 16 }}>
-                      {topic.title}
-                    </div>
-                    <div className="meta">
-                      <SubjectTag subject={byId.get(topic.subjectId)} />
-                    </div>
-                  </div>
-                  <span className={`tag ${stage.status === "upcoming" ? "" : stage.status}`}>{stage.label}</span>
-                </Link>
-              ))}
+      <div className="fill-body" {...swipe}>
+        {view === "month" && <MonthView sel={sel} today={today} idx={idx} byId={byId} onPick={(day) => set({ d: day })} onOpen={(day) => set({ d: day, v: "day" })} />}
+        {view === "week" && <WeekView sel={sel} today={today} idx={idx} byId={byId} onOpen={(day) => set({ d: day, v: "day" })} />}
+        {view === "day" && (
+          <div className="scroll-y" style={{ height: "100%", maxWidth: 820 }}>
+            <DayList day={sel} today={today} idx={idx} byId={byId} />
           </div>
-          {studied.length > 0 && (
-            <>
-              <div className="date-head" style={{ marginLeft: 8 }}>
-                Studied this day
-              </div>
-              {studied.map((t) => (
-                <Link key={t.id} to={`/topic/${t.id}`} className="menu-item">
-                  <span className="dot" style={{ background: byId.get(t.subjectId)?.color }} />
-                  {t.title}
+        )}
+      </div>
+    </div>
+  );
+}
+
+type Idx = ReturnType<typeof useIndex>;
+
+function MonthView({ sel, today, idx, byId, onPick, onOpen }: { sel: DayKey; today: DayKey; idx: Idx; byId: Map<string, Subject>; onPick: (d: DayKey) => void; onOpen: (d: DayKey) => void }) {
+  const d = fromKey(sel);
+  const cells = monthGrid(d.getFullYear(), d.getMonth());
+  return (
+    <div className="cal-wrap" style={{ height: "100%" }}>
+      <div className="cal" role="grid" style={{ "--rows": cells.length / 7 } as React.CSSProperties}>
+        {WD.map((w, i) => (
+          <div key={w} className={`h ${i === 0 || i === 6 ? "we" : ""}`}>
+            {w}
+          </div>
+        ))}
+        {cells.map((day) => {
+          const list = idx.due.get(day) ?? [];
+          const done = list.filter((x) => x.stage.doneOn).length;
+          const over = list.filter((x) => x.stage.status === "overdue").length;
+          const open = list.length - done - over;
+          const st = idx.studied.get(day)?.length ?? 0;
+          const out = fromKey(day).getMonth() !== d.getMonth();
+          // subject colour stripe: what is on this day at a glance
+          const colors = list.slice(0, 8).map((x) => byId.get(x.topic.subjectId)?.color ?? "var(--muted)");
+          return (
+            <button
+              key={day}
+              className={`cell-d ${out ? "out" : ""} ${day === sel ? "sel" : ""} ${day === today ? "is-today" : ""}`}
+              onClick={() => onPick(day)}
+              onDoubleClick={() => onOpen(day)}
+              aria-label={`${fmtLong(day)}: ${list.length} revisions`}
+            >
+              <span className="d">{fromKey(day).getDate()}</span>
+              <span className="bars-mini">
+                {over > 0 && (
+                  <span className="mini o">
+                    <i />
+                    {over} <span className="w">missed</span>
+                  </span>
+                )}
+                {open > 0 && (
+                  <span className={`mini ${day === today ? "t" : "p"}`}>
+                    <i />
+                    {open} <span className="w">due</span>
+                  </span>
+                )}
+                {done > 0 && (
+                  <span className="mini dn">
+                    <i />
+                    {done} <span className="w">done</span>
+                  </span>
+                )}
+                {st > 0 && (
+                  <span className="mini n">
+                    <i />
+                    {st} <span className="w">new</span>
+                  </span>
+                )}
+              </span>
+              {colors.length > 0 && (
+                <span className="density" aria-hidden>
+                  {colors.map((c, i) => (
+                    <b key={i} style={{ background: c }} />
+                  ))}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <aside className="side-list" style={{ minHeight: 0, height: "100%" }}>
+        <div className="sub">{relative(sel, today).replace(/^./, (c) => c.toUpperCase())}</div>
+        <h2 className="display" style={{ fontSize: 30, margin: "4px 0 12px", letterSpacing: "-0.035em" }}>
+          {weekday(sel, false)}, {fromKey(sel).getDate()} {fmtMonth(fromKey(sel).getFullYear(), fromKey(sel).getMonth()).split(" ")[0]}
+        </h2>
+        <div className="scroll-y fade-edge" style={{ flex: 1, minHeight: 0, margin: "0 -8px", padding: "0 8px" }}>
+          <DayList day={sel} today={today} idx={idx} byId={byId} compact />
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+function WeekView({ sel, today, idx, byId, onOpen }: { sel: DayKey; today: DayKey; idx: Idx; byId: Map<string, Subject>; onOpen: (d: DayKey) => void }) {
+  return (
+    <div className="week-grid">
+      {weekOf(sel).map((day) => {
+        const list = idx.due.get(day) ?? [];
+        const st = idx.studied.get(day) ?? [];
+        return (
+          <section key={day} className={`wcol ${day === today ? "is-today" : ""}`}>
+            <header onClick={() => onOpen(day)} title="Open day">
+              <span className="eyebrow">{weekday(day)}</span>
+              <span className="n">{fromKey(day).getDate()}</span>
+            </header>
+            <div className="items">
+              {list.length === 0 && st.length === 0 && <span className="muted small" style={{ padding: 6 }}>Free</span>}
+              {list.map(({ topic, stage }) => (
+                <Link
+                  key={topic.id + stage.index}
+                  to={`/topic/${topic.id}`}
+                  className={`wchip ${stage.doneOn ? "done" : ""} ${stage.status}`}
+                  style={{ "--c": byId.get(topic.subjectId)?.color } as React.CSSProperties}
+                >
+                  <span>{topic.title}</span>
+                  <span className="lv">{stage.label}</span>
                 </Link>
               ))}
-            </>
-          )}
-        </aside>
-      </div>
+              {st.map((t) => (
+                <Link key={t.id} to={`/topic/${t.id}`} className="wchip" style={{ "--c": byId.get(t.subjectId)?.color, background: "transparent", border: "1px dashed var(--line-strong)", borderLeftWidth: 3 } as React.CSSProperties}>
+                  <span>{t.title}</span>
+                  <span className="lv">new</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+function DayList({ day, today, idx, byId, compact }: { day: DayKey; today: DayKey; idx: Idx; byId: Map<string, Subject>; compact?: boolean }) {
+  const list = idx.due.get(day) ?? [];
+  const studied = idx.studied.get(day) ?? [];
+  const groups: [string, Item[]][] = [
+    ["Missed", list.filter((x) => x.stage.status === "overdue")],
+    [day === today ? "Due today" : day > today ? "Scheduled" : "Due", list.filter((x) => x.stage.status === "today" || x.stage.status === "upcoming")],
+    ["Done", list.filter((x) => x.stage.doneOn)],
+  ];
+  if (!list.length && !studied.length) return <p className="muted" style={{ marginTop: 8 }}>Nothing scheduled. A free day.</p>;
+  return (
+    <div className="stack" style={{ gap: 4 }}>
+      {groups
+        .filter(([, l]) => l.length)
+        .map(([label, l]) => (
+          <section key={label}>
+            <div className="date-head" style={{ paddingLeft: 8 }}>
+              {label} · {l.length}
+            </div>
+            <div className="list">
+              {l.map((it) => (
+                <ItemRow key={it.topic.id + it.stage.index} it={it} subject={byId.get(it.topic.subjectId)} today={today} compact={compact} />
+              ))}
+            </div>
+          </section>
+        ))}
+      {studied.length > 0 && (
+        <section>
+          <div className="date-head" style={{ paddingLeft: 8 }}>
+            Studied this day · {studied.length}
+          </div>
+          {studied.map((t) => (
+            <Link key={t.id} to={`/topic/${t.id}`} className="menu-item">
+              <span className="dot" style={{ background: byId.get(t.subjectId)?.color }} />
+              {t.title}
+            </Link>
+          ))}
+        </section>
+      )}
     </div>
   );
 }

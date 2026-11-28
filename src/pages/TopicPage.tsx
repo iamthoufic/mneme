@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
-import { ArrowLeft, Check as CheckIcon, Sparkles, Trash2, Plus, X } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check as CheckIcon, Sparkles, Trash2, Plus, X } from "lucide-react";
 import { db, alive } from "../lib/db";
-import { fmtShort, relative, todayKey } from "../lib/dates";
+import { fmtShort, todayKey } from "../lib/dates";
 import { doneCount, stages, STAGE_COUNT } from "../lib/schedule";
 import { addCards, deleteCard, deleteTopic, restoreTopic, setStageDone, updateTopic } from "../lib/repo";
-import { aiReady, generateCards, highYieldPoints } from "../lib/ai";
+import { generateCards, highYieldPoints } from "../lib/ai";
+import { requireAi } from "../components/AiGate";
+import { DatePicker } from "../components/DatePicker";
 import { SubjectPicker } from "../components/Composer";
 import { toast, useSubjects, useToday } from "../components/ui";
 
@@ -118,16 +120,9 @@ export default function TopicPage() {
 
       <div className="hstack mt">
         <SubjectPicker value={subject} onChange={(s) => updateTopic(id, { subjectId: s.id })} />
-        <label className="chip" style={{ cursor: "pointer" }}>
-          Studied
-          <input
-            type="date"
-            value={topic.studiedOn}
-            max={todayKey()}
-            onChange={(e) => e.target.value && updateTopic(id, { studiedOn: e.target.value })}
-            style={{ background: "transparent", border: 0, outline: "none", fontWeight: 650 }}
-          />
-        </label>
+        <DatePicker value={topic.studiedOn} max={todayKey()} onChange={(d) => updateTopic(id, { studiedOn: d })}>
+          <CalendarDays size={15} /> Studied {fmtShort(topic.studiedOn, topic.studiedOn.slice(0, 4) !== today.slice(0, 4))}
+        </DatePicker>
         <span className="tag">
           {n} / {STAGE_COUNT} revisions
         </span>
@@ -158,16 +153,19 @@ export default function TopicPage() {
             aria-label={`${s.label}, ${fmtShort(s.due)}, ${s.status}`}
           >
             <span className="lbl">{s.label}</span>
-            <span className="dt">{fmtShort(s.due, s.due.slice(0, 4) !== today.slice(0, 4))}</span>
+            <span className="dt">
+              {fmtShort(s.due)}
+              {s.due.slice(0, 4) !== today.slice(0, 4) ? ` ’${s.due.slice(2, 4)}` : ""}
+            </span>
             <span className="st">
               {s.status === "done" && (
-                <span className="hstack" style={{ gap: 4, color: "var(--done)" }}>
-                  <CheckIcon size={14} strokeWidth={3} /> {s.doneOn === s.due ? "On time" : `Done ${fmtShort(s.doneOn!)}`}
-                </span>
+                <>
+                  <CheckIcon size={14} strokeWidth={3} /> {s.doneOn === s.due ? "On time" : fmtShort(s.doneOn!)}
+                </>
               )}
-              {s.status === "overdue" && `${s.late}d overdue`}
+              {s.status === "overdue" && `${s.late}d late`}
               {s.status === "today" && "Due today"}
-              {s.status === "upcoming" && relative(s.due, today)}
+              {s.status === "upcoming" && `in ${-s.late}d`}
             </span>
           </button>
         ))}
@@ -175,11 +173,9 @@ export default function TopicPage() {
 
       <div className="between mt-l">
         <h2 className="section">Notes</h2>
-        {aiReady() && (
-          <button className="btn sm" onClick={runPoints} disabled={!!busy}>
-            <Sparkles size={15} /> {busy === "points" ? "Writing…" : "High-yield points"}
-          </button>
-        )}
+        <button className="btn sm" onClick={() => requireAi() && runPoints()} disabled={!!busy}>
+          <Sparkles size={15} /> {busy === "points" ? "Writing…" : "High-yield points"}
+        </button>
       </div>
       <div className="panel mt-s">
         <AutoArea
@@ -203,11 +199,9 @@ export default function TopicPage() {
               Review these
             </Link>
           )}
-          {aiReady() && (
-            <button className="btn sm" onClick={runCards} disabled={!!busy}>
-              <Sparkles size={15} /> {busy === "cards" ? "Generating…" : "Generate with AI"}
-            </button>
-          )}
+          <button className="btn sm" onClick={() => requireAi() && runCards()} disabled={!!busy}>
+            <Sparkles size={15} /> {busy === "cards" ? "Generating…" : "Generate with AI"}
+          </button>
         </div>
       </div>
 

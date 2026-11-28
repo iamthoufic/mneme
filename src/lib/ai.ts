@@ -15,11 +15,17 @@ export const localProgress = createStore<{ text: string; progress: number } | nu
 
 export const hasWebGPU = () => typeof navigator !== "undefined" && "gpu" in navigator;
 
-export function aiReady(): boolean {
+export type AiState = "off" | "needs-key" | "no-webgpu" | "needs-download" | "ready";
+
+/** What stands between the user and a working AI call. Never start a request unless this is "ready". */
+export function aiState(): AiState {
   const s = settings.get();
-  if (s.aiProvider === "gemini") return Boolean(s.geminiKey);
-  if (s.aiProvider === "local") return hasWebGPU();
-  return false;
+  if (s.aiProvider === "gemini") return s.geminiKey ? "ready" : "needs-key";
+  if (s.aiProvider === "local") {
+    if (!hasWebGPU()) return "no-webgpu";
+    return engine && engineModel === s.localModel ? "ready" : "needs-download";
+  }
+  return "off";
 }
 
 // ---------- Gemini ----------

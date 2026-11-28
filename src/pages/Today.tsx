@@ -57,15 +57,22 @@ export default function Today() {
           </h1>
         </div>
         {v.total > 0 && (
-          <div style={{ minWidth: 220, flex: "0 1 300px" }}>
-            <div className="between small" style={{ fontWeight: 650, marginBottom: 8 }}>
-              <span>
-                {v.doneToday.length} of {v.total} topics revised
+          <div style={{ minWidth: 220, flex: "0 1 320px" }} aria-label={`${v.doneToday.length} of ${v.total} topics revised`}>
+            <div className="between" style={{ alignItems: "flex-end", marginBottom: 10 }}>
+              <span className="big-frac">
+                {v.doneToday.length}
+                <small>/{v.total}</small>
               </span>
-              <span className="muted num">{pct}%</span>
+              <span className="small muted" style={{ fontWeight: 650, textAlign: "right" }}>
+                topics revised
+                <br />
+                <strong className="num" style={{ color: pct === 100 ? "var(--done)" : "var(--text)" }}>{pct}%</strong>
+              </span>
             </div>
-            <div className="progress">
-              <i style={{ width: `${pct}%` }} />
+            <div className="segbar">
+              {Array.from({ length: Math.min(v.total, 40) }, (_, i) => (
+                <i key={i} className={i < Math.round((v.doneToday.length / v.total) * Math.min(v.total, 40)) ? "on" : ""} />
+              ))}
             </div>
           </div>
         )}
@@ -75,22 +82,25 @@ export default function Today() {
         <Composer />
       </div>
 
-      <div className="stats-strip mt">
-        <div className="stat overdue">
+      <div className="tiles mt">
+        <div className="tile overdue">
           <div className="v">{v.overdue.length}</div>
           <div className="k">Overdue</div>
         </div>
-        <div className="stat today">
+        <div className="tile today">
           <div className="v">{v.dueToday.length}</div>
           <div className="k">Due today</div>
         </div>
-        <div className="stat done">
+        <div className="tile done">
           <div className="v">{v.doneToday.length}</div>
           <div className="k">Revised today</div>
         </div>
-        <div className="stat">
-          <div className="v">{v.streak}</div>
-          <div className="k">Day streak</div>
+        <div className="tile">
+          <div className="v">
+            {v.streak}
+            <small>{v.streak === 1 ? "day" : "days"}</small>
+          </div>
+          <div className="k">Streak</div>
         </div>
       </div>
 

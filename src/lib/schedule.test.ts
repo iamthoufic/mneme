@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { mergeDone, pending, stages } from "./schedule";
+import { monthGrid } from "./dates";
+
+describe("month grid", () => {
+  it("uses only the weeks a month needs", () => {
+    // Nov 2026 starts on Sunday and has 30 days: 5 rows, ending Sat 5 Dec
+    const g = monthGrid(2026, 10);
+    expect(g).toHaveLength(35);
+    expect(g[0]).toBe("2026-11-01");
+    expect(g.at(-1)).toBe("2026-12-05");
+    // Feb 2026 starts Sunday, 28 days: exactly 4 rows, no next-month days
+    expect(monthGrid(2026, 1)).toHaveLength(28);
+  });
+});
 
 describe("Revision-60 schedule", () => {
   it("matches the Otosclerosis example", () => {

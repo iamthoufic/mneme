@@ -5,6 +5,7 @@ import { addDays, fmtShort, todayKey, type DayKey } from "../lib/dates";
 import { settings, setSetting, useStore } from "../lib/store";
 import type { Subject } from "../lib/db";
 import { toast, useSubjects } from "./ui";
+import { DatePicker } from "./DatePicker";
 
 /** Finds a subject from "#ent", "#path", "#obg" style prefixes. */
 function matchSubject(word: string, list: Subject[]): Subject | undefined {
@@ -93,7 +94,6 @@ export function Composer({ autoFocus, onDone }: { autoFocus?: boolean; onDone?: 
   const s = useStore(settings);
   const [text, setText] = useState("");
   const [day, setDay] = useState<DayKey>(todayKey());
-  const [pickDate, setPickDate] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
   const subject = (s.lastSubjectId && byId.get(s.lastSubjectId)) || list[0];
   const today = todayKey();
@@ -162,32 +162,19 @@ export function Composer({ autoFocus, onDone }: { autoFocus?: boolean; onDone?: 
       />
       <div className="composer-bar">
         <SubjectPicker value={subject} onChange={(x) => setSetting("lastSubjectId", x.id)} />
-        <button type="button" className={`chip ${day === today ? "" : "on"}`} onClick={() => setPickDate((p) => !p)}>
+        <DatePicker value={day} onChange={setDay} max={today}>
           <CalendarDays size={15} />
           {day === today ? "Today" : day === addDays(today, -1) ? "Yesterday" : fmtShort(day)}
-        </button>
-        {pickDate && (
-          <>
-            <button type="button" className="chip" onClick={() => (setDay(addDays(today, -1)), setPickDate(false))}>
-              Yesterday
-            </button>
-            <input
-              type="date"
-              className="chip"
-              max={today}
-              value={day}
-              onChange={(e) => e.target.value && (setDay(e.target.value), setPickDate(false))}
-            />
-            {day !== today && (
-              <button type="button" className="chip" onClick={() => (setDay(today), setPickDate(false))}>
-                Back to today
-              </button>
-            )}
-          </>
-        )}
+        </DatePicker>
         <span className="spacer" />
         <span className="composer-hint">
-          {lines > 1 ? `${lines} topics` : <>Type <kbd>#ent</kbd> to switch subject</>}
+          {lines > 1 ? (
+            `${lines} topics`
+          ) : (
+            <>
+              Type <kbd>#ent</kbd> to switch subject
+            </>
+          )}
         </span>
         <button className="btn primary sm" type="submit" disabled={!lines}>
           Add <CornerDownLeft size={15} />

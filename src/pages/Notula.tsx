@@ -7,7 +7,7 @@ import { addDays, fmtLong, relative } from "../lib/dates";
 import { saveDailyNote } from "../lib/repo";
 import { useSubjects, useToday } from "../components/ui";
 
-/** Notula: a page per day for quick thoughts, doubts to ask, and things to look up. */
+/** Daily notes (formerly Notula): a page per day for quick thoughts, doubts to ask, and things to look up. */
 export default function Notula() {
   const today = useToday();
   const [params, setParams] = useSearchParams();
@@ -44,7 +44,7 @@ export default function Notula() {
     <div className="page narrow">
       <div className="between">
         <div>
-          <div className="sub">Notula · {relative(day, today)}</div>
+          <div className="sub">Daily notes · {relative(day, today)}</div>
           <h1 className="display" style={{ marginTop: 6, fontSize: "clamp(32px, 4.4vw, 48px)" }}>
             {fmtLong(day)}
           </h1>

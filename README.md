@@ -9,22 +9,22 @@ A revision planner for MBBS and NEET-PG. Every topic you study gets seven fixed 
 Miss one and it stays on your list as **overdue** until you do it. The later dates never move.
 Study Otosclerosis on 22 Nov and it comes back on 23 Nov, 25 Nov, 29 Nov, 6 Dec, 22 Dec and 21 Jan.
 
-**Notula** is the notes side of Mneme: notes on every topic, plus a page for every day.
+Every topic has its own notes, and **Daily notes** gives you a page for every day.
 
 ## What it does
 
 - **Today**: overdue first (most days late on top), then due today, then what you have already revised. One tick clears every due step for that topic, with Undo.
 - **Fast entry**: type a topic and press Enter. Paste a list and each line becomes a topic. Start with `#path`, `#ent`, `#obg` to switch subject without touching the mouse. Backdate to yesterday if you forgot.
 - **Topic page**: the 7-step ladder with real dates (tick or untick any step), notes, flashcards.
-- **Calendar**: month view of what is due, done and missed on each day. Export to Google Calendar (`.ics`).
+- **Calendar**: Day, Week and Month views of what is due, done and missed. Arrow keys or swipe to move, `T` for today, `D`/`W`/`M` to switch view. Export to Google Calendar (`.ics`).
 - **Topics**: full history grouped by the day you studied, with search across titles and notes.
-- **Progress**: topics studied, revisions done, topics that finished all 7, streak, a 20-week heatmap, how well you keep each step of the ladder, and progress per subject.
+- **Progress**: topics studied, revisions done, topics that finished all 7, streak, a GitHub-style activity heatmap (1M / 3M / 6M / 1Y, by day or by week), how well you keep each step of the ladder, and progress per subject.
 - **Flashcards**: optional active-recall cards per topic, scheduled with FSRS (the algorithm Anki uses).
 - **Reminders**: daily notification when revisions are due.
 - **Works offline**, installs to your home screen, and needs no account.
 - **Google sign-in** (optional) backs up and syncs between phone and laptop.
 - **AI helper** (optional): drafts flashcards and high-yield points with your own Gemini key, or with a small model that runs on your device.
-- Keyboard: `N` add topics, `Ctrl/Cmd + K` search and jump, `Space` and `1`–`4` in flashcards.
+- Keyboard: `N` add topics, `Ctrl/⌘ K` or `/` search, `G` then `T C O F D P S` to jump between pages, `?` for the full list. On phones: the + button, swipe in the calendar, and long-press the home-screen icon for Add / Calendar / Flashcards.
 
 ## Run it locally
 
@@ -97,7 +97,7 @@ They are flashcard apps: their unit is a card and their scheduler (SM-2 or FSRS)
 - [Dexie](https://dexie.org) (Apache-2.0) for the offline database.
 - [WebLLM](https://github.com/mlc-ai/web-llm) (Apache-2.0) for on-device AI.
 - [Workbox](https://developer.chrome.com/docs/workbox) via `vite-plugin-pwa` for offline caching.
-- [Lucide](https://lucide.dev) icons, [Inter](https://rsms.me/inter/) and [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque) fonts, bundled so they work offline.
+- [Lucide](https://lucide.dev) icons. Type is Helvetica where the device has it (Apple), with [Arimo](https://fonts.google.com/specimen/Arimo), an open font with Helvetica's metrics, bundled for everyone else so it works offline.
 
 ## Android and iOS
 
@@ -124,14 +124,25 @@ src/
     sync.ts         Google sign-in + Firestore sync
     ai.ts           Gemini and WebLLM
     tasks.ts        reminders, .ics export, backup
+    device.ts       phone / tablet / laptop detection
     stats.ts        analytics
   pages/            Today, Calendar, Topics, TopicPage, Review, Notula, Stats, Settings
   components/       Composer (quick add), TopicRow, shared UI
   sw.ts             service worker (offline + background reminder)
 ```
 
+## Versions
+
+- `v1` branch / `v1.0.0` tag: the first MVP, kept as it was.
+- `main`: the current version (redesign with calendar views, shortcuts, bento settings, new progress page).
+
+## Google sign-in: cost and the 100-user limit
+
+Google sign-in through Firebase only asks for name, email and profile photo. Those are non-sensitive scopes, so the OAuth consent screen can be set to **In production** without Google verification, with no user cap and no cost. The 100-test-user limit applies only while the consent screen is left in **Testing** mode. Firebase Authentication with Google is free, and Firestore's free tier (50k reads and 20k writes per day, 1 GB) easily covers a few hundred students.
+
 ## Roadmap
 
+- MCP connector so Claude, ChatGPT and other assistants can read your due list and add topics or flashcards (needs cloud sync first)
 - Push reminders at an exact time (FCM + Vercel cron)
 - Capacitor builds for Play Store / App Store
 - Import topics from a syllabus PDF with AI

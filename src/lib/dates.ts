@@ -59,6 +59,26 @@ export function weekday(key: DayKey, short = true): string {
   return short ? n.slice(0, 3) : n;
 }
 
+/**
+ * Days to show for a month grid, starting on Sunday. Only as many weeks as the
+ * month needs: the last row is padded with the first few days of next month, never a whole extra row.
+ */
+export function monthGrid(year: number, month: number): DayKey[] {
+  const first = new Date(year, month, 1);
+  const days = new Date(year, month + 1, 0).getDate();
+  const weeks = Math.ceil((first.getDay() + days) / 7);
+  const start = addDays(toKey(first), -first.getDay());
+  return Array.from({ length: weeks * 7 }, (_, i) => addDays(start, i));
+}
+
+/** Sunday-start week containing the day. */
+export function weekOf(key: DayKey): DayKey[] {
+  const start = addDays(key, -fromKey(key).getDay());
+  return Array.from({ length: 7 }, (_, i) => addDays(start, i));
+}
+
+export const MONTH_SHORT = MON;
+
 /** "today", "tomorrow", "in 3 days", "2 days ago" */
 export function relative(key: DayKey, today: DayKey): string {
   const n = diffDays(today, key);
