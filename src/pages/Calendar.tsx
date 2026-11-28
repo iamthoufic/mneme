@@ -173,46 +173,38 @@ function MonthView({ sel, today, idx, byId, onPick, onOpen }: { sel: DayKey; tod
           ))}
           {cells.map((day) => {
             const list = idx.due.get(day) ?? [];
-            const done = list.filter((x) => x.stage.doneOn).length;
-            const over = list.filter((x) => x.stage.status === "overdue").length;
-            const open = list.length - done - over;
-            const isNew = (idx.studied.get(day)?.length ?? 0) > 0;
             const out = fromKey(day).getMonth() !== d.getMonth();
-            // one number per day, coloured by what needs attention most
-            const tone = over ? "o" : open && day === today ? "t" : open ? "" : done ? "dn" : "";
-            const label = over ? `${over} missed` : open ? `${open} due` : done ? `${done} done` : "";
+            // missed first, then due, then done, like a normal calendar shows what needs you
+            const order = { overdue: 0, today: 1, upcoming: 2, done: 3 } as const;
+            const sorted = [...list].sort((a, b) => order[a.stage.status] - order[b.stage.status]);
+            const shown = sorted.slice(0, 2);
+            const more = sorted.length - shown.length;
             return (
               <button
                 key={day}
                 className={`cell-d ${out ? "out" : ""} ${day === sel ? "sel" : ""} ${day === today ? "is-today" : ""}`}
                 onClick={() => onPick(day)}
                 onDoubleClick={() => onOpen(day)}
-                aria-label={`${fmtLong(day)}: ${list.length} revisions${over ? `, ${over} missed` : ""}`}
+                aria-label={`${fmtLong(day)}: ${list.length} revisions`}
               >
-                <span className="cell-top">
-                  <span>
-                    <span className="d" style={{ display: "inline-grid" }}>{fromKey(day).getDate()}</span>
-                    {isNew && <span className="newdot" title="New topic studied" />}
-                  </span>
-                  {list.length > 0 && <span className={`cnt ${tone}`}>{list.length}</span>}
+                <span className="d">{fromKey(day).getDate()}</span>
+                <span className="evs">
+                  {shown.map(({ topic, stage }) => (
+                    <span
+                      key={topic.id + stage.index}
+                      className={`ev ${stage.status}`}
+                      style={{ "--c": byId.get(topic.subjectId)?.color } as React.CSSProperties}
+                      title={`${topic.title} · ${stage.label}`}
+                    >
+                      {topic.title}
+                    </span>
+                  ))}
+                  {more > 0 && <span className="ev-more">+{more} more</span>}
                 </span>
-                {list.length > 0 && (
-                  <span className="daybar" title={label}>
-                    {done > 0 && <b className="dn" style={{ flex: done }} />}
-                    {over > 0 && <b className="o" style={{ flex: over }} />}
-                    {open > 0 && <b className={day === today ? "t" : "p"} style={{ flex: open }} />}
-                  </span>
-                )}
+                {list.length > 0 && <span className="cnt-m">{list.length}</span>}
               </button>
             );
           })}
-        </div>
-        <div className="cal-legend" aria-hidden>
-          <span><i style={{ background: "var(--done-fill)" }} /> Done</span>
-          <span><i style={{ background: "var(--overdue-fill)" }} /> Missed</span>
-          <span><i style={{ background: "var(--today-fill)" }} /> Due today</span>
-          <span><i style={{ background: "var(--line-strong)" }} /> Upcoming</span>
-          <span><span className="newdot" style={{ margin: 0, border: "1.5px solid var(--muted)", width: 7, height: 7, borderRadius: "50%" }} /> New topic</span>
         </div>
       </div>
 

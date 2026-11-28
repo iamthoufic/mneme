@@ -201,7 +201,6 @@ function Q({ n, label, sub, tone }: { n: number; label: string; sub: string; ton
       <span className="q-num">{n}</span>
       <span className="q-text">
         <span className="q-label">
-          {tone && <i className="q-dot" />}
           {label}
         </span>
         <span className="q-sub">{sub}</span>

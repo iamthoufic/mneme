@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { X } from "lucide-react";
 import { IAdd, ICalendar, ICards, IKeys, IMore, INotes, IProgress, ISearch, ISettings, ISidebar, IToday, ITopics } from "./components/icons";
 import { Composer } from "./components/Composer";
 import { AiGate } from "./components/AiGate";
@@ -272,7 +273,9 @@ function ShortcutSheet({ onClose }: { onClose: () => void }) {
     <Modal onClose={onClose} className="wide">
       <div className="between" style={{ marginBottom: 6 }}>
         <h2 className="section">Keyboard shortcuts</h2>
-        <Keys k={["?"]} />
+        <button className="icon-btn close-x" onClick={onClose} aria-label="Close">
+          <X size={18} />
+        </button>
       </div>
       <p className="muted small" style={{ margin: "0 0 18px" }}>
         On phones the same actions are one tap away: + adds topics, swipe left or right in the calendar, and long-press the Mneme home-screen icon for Add, Calendar or Flashcards.

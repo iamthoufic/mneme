@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
-  Download, Upload, LogOut, Bell, CalendarPlus, Trash2, Moon, Sun, Smartphone, Tablet, Laptop, Monitor,
+  ArrowUpRight, Download, Upload, LogOut, Bell, CalendarPlus, Trash2, Moon, Sun, Smartphone, Tablet, Laptop, Monitor,
   Cloud, HardDrive, Palette, Sparkles, Tags, Database, Keyboard, Check, Plus,
 } from "lucide-react";
 import { account, cloudAvailable, signIn, signOut } from "../lib/sync";
@@ -192,7 +192,7 @@ export default function Settings() {
           ) : (
             <>
               <div className="hstack" style={{ alignItems: "flex-start", gap: 14 }}>
-                <span className="status-dot local" style={{ marginTop: 8 }} />
+                
                 <div>
                   <div style={{ fontWeight: 700, fontSize: 17 }}>Saved on this device</div>
                   <div className="muted small">
@@ -367,54 +367,85 @@ const CREDITS: [string, string, string][] = [
   ["Arimo", "Typeface, via Fontsource", "https://fontsource.org/fonts/arimo"],
 ];
 
+const SOCIAL = [
+  {
+    name: "GitHub",
+    handle: "@iamthoufic",
+    href: "https://github.com/iamthoufic",
+    path: "M12 .3a12 12 0 00-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.07 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 016 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 011.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .32.21.69.82.57A12 12 0 0012 .3",
+  },
+  {
+    name: "X",
+    handle: "@iamthoufic",
+    href: "https://x.com/iamthoufic",
+    path: "M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z",
+  },
+  {
+    name: "LinkedIn",
+    handle: "mohamedthoufic",
+    href: "https://www.linkedin.com/in/mohamedthoufic/",
+    path: "M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.45v6.29zM5.34 7.43a2.06 2.06 0 110-4.13 2.06 2.06 0 010 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z",
+  },
+];
+
 function About() {
   return (
     <section className="about mt-l" id="about">
       <div className="about-grid">
-        <div className="about-card">
-          <div className="hstack" style={{ gap: 14 }}>
+        <div className="about-card hero">
+          <div className="hstack" style={{ gap: 16 }}>
             <span className="app-tile">
-              <Mark size={26} />
+              <Mark size={28} />
             </span>
             <div>
-              <div className="about-title">Mneme</div>
-              <div className="muted small">Revision planner for MBBS and NEET-PG</div>
+              <div className="about-title big">Mneme</div>
+              <div className="muted">Revision planner for MBBS and NEET-PG</div>
             </div>
           </div>
           <p>
             Study a topic once and Mneme brings it back on day 0, 1, 3, 7, 14, 30 and 60. Miss a day and it waits as overdue; the later dates never move.
           </p>
-          <p>
-            It is free and needs no account. Everything is saved on your device and works offline. Google sync and AI help are there if you want them, and only if
-            you turn them on.
-          </p>
+          <div className="facts">
+            <div>
+              <strong>Free</strong>
+              <span>No ads, no paywall</span>
+            </div>
+            <div>
+              <strong>Offline</strong>
+              <span>Saved on your device</span>
+            </div>
+            <div>
+              <strong>Private</strong>
+              <span>No account needed</span>
+            </div>
+          </div>
         </div>
 
         <div className="about-card">
           <div className="eyebrow">Developer</div>
-          <div className="hstack" style={{ gap: 14, marginTop: 12 }}>
-            <img className="dev-avatar" src="/developer.webp" alt="" width={52} height={52} />
+          <div className="hstack" style={{ gap: 16, marginTop: 14 }}>
+            <img className="dev-avatar" src="/developer.webp" alt="" width={60} height={60} />
             <div>
-              <div className="about-title">Mohamed Thoufic</div>
-              <div className="muted small">Designed and built Mneme</div>
+              <div className="about-title big">Mohamed Thoufic</div>
+              <div className="muted">Designed and built Mneme</div>
             </div>
           </div>
-          <div className="dev-links">
-            <a href="https://github.com/iamthoufic" target="_blank" rel="noreferrer">
-              <span>GitHub</span>
-              <small>@iamthoufic</small>
-            </a>
-            <a href="https://x.com/iamthoufic" target="_blank" rel="noreferrer">
-              <span>X</span>
-              <small>@iamthoufic</small>
-            </a>
-            <a href="https://www.linkedin.com/in/mohamedthoufic/" target="_blank" rel="noreferrer">
-              <span>LinkedIn</span>
-              <small>mohamedthoufic</small>
-            </a>
+          <div className="social">
+            {SOCIAL.map((x) => (
+              <a key={x.name} href={x.href} target="_blank" rel="noreferrer" aria-label={`${x.name} ${x.handle}`}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                  <path d={x.path} />
+                </svg>
+                <span className="s-text">
+                  <span>{x.name}</span>
+                  <small>{x.handle}</small>
+                </span>
+                <ArrowUpRight size={15} className="s-arrow" />
+              </a>
+            ))}
           </div>
           <div className="built-with">
-            <span className="mono logo" aria-hidden dangerouslySetInnerHTML={{ __html: CLAUDE }} />
+            <span className="claude-tile" aria-hidden dangerouslySetInnerHTML={{ __html: CLAUDE }} />
             <span>
               Built with <strong>Claude Code</strong>, Anthropic's AI coding tool, as a pair programmer.
             </span>
@@ -423,8 +454,11 @@ function About() {
       </div>
 
       <div className="about-card" style={{ marginTop: 12 }}>
-        <div className="eyebrow">Built with open source</div>
-        <div className="credits">
+        <div className="between">
+          <div className="eyebrow">Built with open source</div>
+          <span className="muted small">Thank you to every maintainer</span>
+        </div>
+        <div className="credit-list">
           {CREDITS.map(([name, what, href]) => (
             <a key={name} href={href} target="_blank" rel="noreferrer">
               <strong>{name}</strong>
@@ -432,7 +466,7 @@ function About() {
             </a>
           ))}
         </div>
-        <p className="muted small" style={{ margin: "16px 0 0" }}>
+        <p className="muted small" style={{ margin: "18px 0 0" }}>
           Product names and logos belong to their owners and are shown only to identify each service.
         </p>
       </div>
