@@ -4,50 +4,57 @@ import { activityByDay, streak, summary } from "../lib/stats";
 import { addDays, fmtShort, fromKey, MONTH_SHORT } from "../lib/dates";
 import { INTERVALS, isComplete, doneCount, STAGE_COUNT } from "../lib/schedule";
 
-const RANGES = { "1M": 5, "3M": 13, "6M": 26, "1Y": 53 } as const;
-type Range = keyof typeof RANGES;
 type Tip = { x: number; y: number; text: string } | null;
 
 export default function Stats() {
   const today = useToday();
   const topics = useTopics() ?? [];
   const { list } = useSubjects();
-  const [range, setRange] = useState<Range>("1Y");
+  const thisYear = Number(today.slice(0, 4));
+  const [year, setYear] = useState(thisYear);
   const [mode, setMode] = useState<"days" | "weeks">("days");
   const [tip, setTip] = useState<Tip>(null);
 
   const s = useMemo(() => summary(topics, today), [topics, today]);
   const act = useMemo(() => activityByDay(topics), [topics]);
-  const weeks = RANGES[range];
+  // Years start from the first year you used Mneme; a new year appears on 1 January.
+  const years = useMemo(() => {
+    const first = Math.min(thisYear, ...topics.map((t) => Number(t.studiedOn.slice(0, 4))));
+    return Array.from({ length: thisYear - first + 1 }, (_, i) => thisYear - i);
+  }, [topics, thisYear]);
 
-  // columns of 7 days (Sun–Sat), ending with the current week
+  // GitHub layout: one column per week (Sun–Sat), from the week of 1 Jan to the week of 31 Dec
   const cols = useMemo(() => {
-    const end = addDays(today, 6 - fromKey(today).getDay());
-    const start = addDays(end, -(weeks * 7 - 1));
-    return Array.from({ length: weeks }, (_, w) =>
+    const jan1 = `${year}-01-01`;
+    const dec31 = `${year}-12-31`;
+    const start = addDays(jan1, -fromKey(jan1).getDay());
+    const end = addDays(dec31, 6 - fromKey(dec31).getDay());
+    const n = Math.round((fromKey(end).getTime() - fromKey(start).getTime()) / 86_400_000 / 7) + 1;
+    return Array.from({ length: n }, (_, w) =>
       Array.from({ length: 7 }, (_, d) => {
         const day = addDays(start, w * 7 + d);
         const a = act.get(day);
-        return { day, revised: a?.revised ?? 0, studied: a?.studied ?? 0, future: day > today };
+        return { day, revised: a?.revised ?? 0, studied: a?.studied ?? 0, future: day > today, outside: day.slice(0, 4) !== String(year) };
       }),
     );
-  }, [act, today, weeks]);
+  }, [act, today, year]);
+  const weeks = cols.length;
 
   // a month name above the first week that contains the 1st, never closer than 3 columns to the previous one
   const monthLabels = useMemo(() => {
     let last = -9;
     return cols.map((c, i) => {
-      const first = c.find((x) => fromKey(x.day).getDate() === 1);
+      const first = c.find((x) => !x.outside && fromKey(x.day).getDate() === 1);
       if (!first || i - last < 3) return "";
       last = i;
       return MONTH_SHORT[fromKey(first.day).getMonth()];
     });
   }, [cols]);
 
-  const total = cols.flat().reduce((n, c) => n + c.revised + c.studied, 0);
+  const total = cols.flat().filter((c) => !c.outside).reduce((n, c) => n + c.revised + c.studied, 0);
   const max = Math.max(1, ...cols.flat().map((c) => c.revised + c.studied));
   const level = (n: number) => (n === 0 ? "" : n <= max * 0.25 ? "l1" : n <= max * 0.5 ? "l2" : n <= max * 0.75 ? "l3" : "l4");
-  const weekTotals = cols.map((c) => ({ start: c[0].day, revised: c.reduce((n, x) => n + x.revised, 0), studied: c.reduce((n, x) => n + x.studied, 0) }));
+  const weekTotals = cols.map((c) => ({ start: c[0].day, revised: c.reduce((n, x) => n + (x.outside ? 0 : x.revised), 0), studied: c.reduce((n, x) => n + (x.outside ? 0 : x.studied), 0) }));
   const wMax = Math.max(1, ...weekTotals.map((w) => w.revised + w.studied));
 
   const perSubject = useMemo(
@@ -91,7 +98,7 @@ export default function Stats() {
           <div>
             <h2 className="section">Activity</h2>
             <p className="muted small" style={{ margin: "4px 0 0" }}>
-              <strong className="num" style={{ color: "var(--text)" }}>{total}</strong> topics studied and revisions ticked in the last {range === "1Y" ? "year" : range.replace("M", range === "1M" ? " month" : " months")}
+              <strong className="num" style={{ color: "var(--text)" }}>{total}</strong> topics studied and revisions ticked in {year}
             </p>
           </div>
           <div className="hstack">
@@ -102,10 +109,10 @@ export default function Stats() {
                 </button>
               ))}
             </div>
-            <div className="seg" aria-label="Range">
-              {(Object.keys(RANGES) as Range[]).map((r) => (
-                <button key={r} className={range === r ? "on" : ""} onClick={() => setRange(r)}>
-                  {r}
+            <div className="seg" aria-label="Year">
+              {years.map((y) => (
+                <button key={y} className={year === y ? "on" : ""} onClick={() => setYear(y)}>
+                  {y}
                 </button>
               ))}
             </div>
@@ -114,7 +121,7 @@ export default function Stats() {
 
         {mode === "days" ? (
           <>
-            <div className="heat-fluid" style={{ "--cols": weeks, "--max": weeks <= 13 ? "26px" : "1fr" } as React.CSSProperties} onMouseLeave={() => setTip(null)}>
+            <div className="heat-fluid" style={{ "--cols": weeks, "--max": "1fr" } as React.CSSProperties} onMouseLeave={() => setTip(null)}>
               <span />
               <div className="mrow">
                 {monthLabels.map((m, i) => (
@@ -130,8 +137,8 @@ export default function Stats() {
                 {cols.flat().map((c) => (
                   <i
                     key={c.day}
-                    className={`${level(c.revised + c.studied)} ${c.future ? "fut" : ""}`}
-                    onMouseEnter={(e) => showTip(e, c.future ? fmtShort(c.day) : `${c.revised} revised · ${c.studied} new · ${fmtShort(c.day, true)}`)}
+                    className={c.outside ? "blank" : `${level(c.revised + c.studied)} ${c.future ? "fut" : ""}`}
+                    onMouseEnter={(e) => !c.outside && showTip(e, c.future ? `${fmtShort(c.day, true)} · upcoming` : `${c.revised} revised · ${c.studied} new · ${fmtShort(c.day, true)}`)}
                   />
                 ))}
               </div>
@@ -163,7 +170,7 @@ export default function Stats() {
             </div>
             <div className="wlabels">
               {weekTotals.map((w, i) => (
-                <span key={w.start}>{i % Math.ceil(weeks / 8) === 0 ? fmtShort(w.start) : ""}</span>
+                <span key={w.start}>{monthLabels[i]}</span>
               ))}
             </div>
             <div className="legend mt-s">

@@ -124,11 +124,12 @@ export function Composer({ autoFocus, onDone }: { autoFocus?: boolean; onDone?: 
     const added = await addTopics(subject.id, titles, day);
     setText("");
     const n = added.length;
-    const when = day === today ? "D0 is due today" : `studied ${fmtShort(day)}`;
-    toast(`Added ${n} ${n === 1 ? "topic" : "topics"} to ${subject.name} · ${when}`, {
-      label: "Undo",
-      run: () => added.forEach((t) => deleteTopic(t.id)),
-    });
+    const when = day === today ? "first revision (D0) is due today" : `studied ${fmtShort(day)}, ladder starts from that day`;
+    toast(
+      n === 1 ? `“${added[0].title}” added to ${subject.name}` : `${n} topics added to ${subject.name}`,
+      { label: "Undo", run: () => added.forEach((t) => deleteTopic(t.id)) },
+      { sub: n === 1 ? `Next: ${when}` : `Next: ${when}`, kind: "success" },
+    );
     onDone?.();
   };
 
@@ -172,7 +173,7 @@ export function Composer({ autoFocus, onDone }: { autoFocus?: boolean; onDone?: 
             `${lines} topics`
           ) : (
             <>
-              Type <kbd>#ent</kbd> to switch subject
+              Start with <code className="token">#ent</code> or <code className="token">#path</code> to switch subject
             </>
           )}
         </span>

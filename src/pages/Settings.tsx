@@ -8,6 +8,7 @@ import { account, cloudAvailable, signIn, signOut } from "../lib/sync";
 import { settings, setSetting, useStore, type Settings as S } from "../lib/store";
 import { download, enableReminders, exportBackup, exportIcs, importBackup, maybeRemind, notifySupported } from "../lib/tasks";
 import { AiSettings } from "../components/AiSettings";
+import { TimePicker, formatTime } from "../components/TimePicker";
 import { db, type Subject } from "../lib/db";
 import { addSubject, deleteSubject, updateSubject } from "../lib/repo";
 import { SUBJECT_COLORS } from "../lib/subjects";
@@ -222,15 +223,25 @@ export default function Settings() {
         {/* ---------- appearance ---------- */}
         <Cell icon={Palette} title="Appearance" className="half">
           <ThemePicker />
+          <div className="between" style={{ marginTop: 6 }}>
+            <span style={{ fontWeight: 650, fontSize: 15 }}>Clock</span>
+            <div className="seg">
+              {(["12", "24"] as const).map((f) => (
+                <button key={f} className={s.timeFormat === f ? "on" : ""} onClick={() => setSetting("timeFormat", f)}>
+                  {f === "12" ? "12-hour · 7:30 PM" : "24-hour · 19:30"}
+                </button>
+              ))}
+            </div>
+          </div>
         </Cell>
 
         {/* ---------- reminders ---------- */}
-        <Cell icon={Bell} title="Daily reminder" help="A nudge when revisions are due. On Android, install Mneme to the home screen for the most reliable reminders." className="half">
+        <Cell icon={Bell} title="Daily reminder" help={`A nudge at ${formatTime(s.reminderTime, s.timeFormat)} when revisions are due. On Android, install Mneme to the home screen for the most reliable reminders.`} className="half">
           {!notifySupported() ? (
             <p className="muted">This browser can't show notifications.</p>
           ) : (
             <div className="hstack">
-              <input type="time" className="input" style={{ width: 140 }} value={s.reminderTime} onChange={(e) => setSetting("reminderTime", e.target.value)} />
+              <TimePicker value={s.reminderTime} onChange={(v) => setSetting("reminderTime", v)} label="Reminder time" />
               {s.remindersOn && Notification.permission === "granted" ? (
                 <>
                   <button className="btn" onClick={() => maybeRemind(true)}>

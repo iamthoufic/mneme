@@ -21,10 +21,11 @@ export function TopicRow({ topic, subject, today, mode }: { topic: Topic; subjec
     if (!ticked.length) return;
     const labels = ticked.map((i) => all[i].label).join(", ");
     const next = nextUpcoming({ ...topic, done: { ...topic.done, ...Object.fromEntries(ticked.map((i) => [i, today])) } }, today);
-    toast(next ? `${topic.title}: ${labels} done · next ${next.label} ${relative(next.due, today)}` : `${topic.title}: all 7 revisions done`, {
-      label: "Undo",
-      run: () => undoStages(topic.id, ticked),
-    });
+    toast(
+      `${topic.title}: ${labels} revised`,
+      { label: "Undo", run: () => undoStages(topic.id, ticked) },
+      { sub: next ? `Next revision ${next.label}, ${relative(next.due, today)}` : "All seven revisions done. Well earned.", kind: "success" },
+    );
   };
 
   const tone = due.some((s) => s.status === "overdue") ? "overdue" : due.length ? "today" : undefined;
@@ -47,24 +48,24 @@ export function TopicRow({ topic, subject, today, mode }: { topic: Topic; subjec
         <div className="meta">
           <SubjectTag subject={subject} />
           <span>Studied {fmtShort(topic.studiedOn, topic.studiedOn.slice(0, 4) !== today.slice(0, 4))}</span>
+          {mode === "due" && <DueChips stages={due} />}
+          {mode === "doneToday" &&
+            doneToday.map((s) => (
+              <span key={s.index} className="tag done">
+                {s.label} done
+              </span>
+            ))}
+          {mode === "library" &&
+            (isComplete(topic) ? (
+              <span className="tag done">Complete</span>
+            ) : next ? (
+              <span className={`tag ${next.status === "upcoming" ? "" : next.status}`}>
+                {next.label} {next.status === "overdue" ? `· ${next.late}d late` : relative(next.due, today)}
+              </span>
+            ) : null)}
         </div>
       </div>
       <div className="right">
-        {mode === "due" && <DueChips stages={due} />}
-        {mode === "doneToday" &&
-          doneToday.map((s) => (
-            <span key={s.index} className="tag done">
-              {s.label}
-            </span>
-          ))}
-        {mode === "library" &&
-          (isComplete(topic) ? (
-            <span className="tag done">Complete</span>
-          ) : next ? (
-            <span className={`tag ${next.status === "upcoming" ? "" : next.status}`}>
-              {next.label} {next.status === "overdue" ? `· ${next.late}d late` : relative(next.due, today)}
-            </span>
-          ) : null)}
         <Track topic={topic} today={today} />
       </div>
     </Link>

@@ -118,25 +118,39 @@ export function Modal({ children, onClose, className = "" }: { children: ReactNo
 interface ToastMsg {
   id: number;
   text: string;
+  sub?: string;
+  kind: "success" | "info";
+  ms: number;
   action?: { label: string; run: () => void };
 }
 const toastStore = createStore<ToastMsg | null>(null);
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
-export function toast(text: string, action?: ToastMsg["action"]) {
+/** toast("Saved") for a note; pass sub/kind for a richer confirmation with an Undo. */
+export function toast(text: string, action?: ToastMsg["action"], opts: { sub?: string; kind?: ToastMsg["kind"] } = {}) {
   clearTimeout(toastTimer);
-  toastStore.set({ id: Date.now(), text, action });
-  toastTimer = setTimeout(() => toastStore.set(null), action ? 6000 : 3200);
+  const ms = action ? 6000 : 3400;
+  toastStore.set({ id: Date.now(), text, action, sub: opts.sub, kind: opts.kind ?? (opts.sub ? "success" : "info"), ms });
+  toastTimer = setTimeout(() => toastStore.set(null), ms);
 }
 
 export function Toaster() {
   const t = useStore(toastStore);
   if (!t) return null;
   return (
-    <div className="toast" role="status" key={t.id}>
-      <span>{t.text}</span>
+    <div className={`toast2 ${t.kind}`} role="status" key={t.id}>
+      {t.kind === "success" && (
+        <span className="t-ic">
+          <CheckIcon size={16} strokeWidth={3} />
+        </span>
+      )}
+      <span className="t-text">
+        <span className="t-title">{t.text}</span>
+        {t.sub && <span className="t-sub">{t.sub}</span>}
+      </span>
       {t.action && (
         <button
+          className="t-btn"
           onClick={() => {
             t.action!.run();
             toastStore.set(null);
@@ -145,6 +159,7 @@ export function Toaster() {
           {t.action.label}
         </button>
       )}
+      <i className="t-timer" style={{ animationDuration: `${t.ms}ms` }} />
     </div>
   );
 }
@@ -160,9 +175,15 @@ export function Keys({ k }: { k: string[] }) {
   return (
     <span className="keys" aria-label={k.join(" ")}>
       {k.map((x, i) => (
-        <kbd key={i} className={x.length > 4 ? "wide" : undefined}>
-          {LABEL[x] ?? x}
-        </kbd>
+        x.startsWith("#") ? (
+          <code key={i} className="token">
+            {x}
+          </code>
+        ) : (
+          <kbd key={i} className={x.length > 4 ? "wide" : undefined}>
+            {LABEL[x] ?? x}
+          </kbd>
+        )
       ))}
     </span>
   );

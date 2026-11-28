@@ -35,10 +35,12 @@ export interface Settings {
   lastNotified?: string;
   dismissedIntro?: boolean;
   sidebarCollapsed?: boolean;
+  timeFormat: "12" | "24";
 }
 
 const DEFAULTS: Settings = {
   theme: "dark",
+  timeFormat: localeClock(),
   reminderTime: "07:30",
   remindersOn: false,
   aiProvider: "off",
@@ -47,6 +49,16 @@ const DEFAULTS: Settings = {
   apiModels: {},
   localModel: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
 };
+
+/** 12-hour if the device's locale uses it (en-IN, en-US…), otherwise 24-hour. */
+function localeClock(): "12" | "24" {
+  try {
+    const o = new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions() as { hourCycle?: string; hour12?: boolean };
+    return o.hourCycle ? (o.hourCycle === "h11" || o.hourCycle === "h12" ? "12" : "24") : o.hour12 ? "12" : "24";
+  } catch {
+    return "12";
+  }
+}
 
 function load(): Settings {
   try {

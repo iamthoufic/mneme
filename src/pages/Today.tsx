@@ -41,7 +41,8 @@ export default function Today() {
       week.push({ day, n: (topics ?? []).reduce((acc, t) => acc + stages(t, today).filter((s) => s.due === day && !s.doneOn).length, 0) });
     }
     const open = overdue.length + dueToday.length;
-    return { overdue, dueToday, doneToday, doneStagesToday, open, total: open + doneToday.length, week, streak: streak(topics ?? [], today) };
+    const missedSteps = (topics ?? []).reduce((n, t) => n + pending(t, today).filter((s) => s.status === "overdue").length, 0);
+    return { overdue, dueToday, doneToday, doneStagesToday, missedSteps, open, total: open + doneToday.length, week, streak: streak(topics ?? [], today) };
   }, [topics, today]);
 
   if (!topics) return null;
@@ -58,17 +59,14 @@ export default function Today() {
         </div>
         {v.total > 0 && (
           <div style={{ minWidth: 220, flex: "0 1 320px" }} aria-label={`${v.doneToday.length} of ${v.total} topics revised`}>
-            <div className="between" style={{ alignItems: "flex-end", marginBottom: 10 }}>
-              <span className="big-frac">
+            <div className="dayprog">
+              <span className="dp-num">
                 {v.doneToday.length}
-                <small style={{ marginLeft: 6 }}>of {v.total}</small>
+                <span className="dp-of">of {v.total}</span>
               </span>
-              <span className="small muted" style={{ fontWeight: 650, textAlign: "right" }}>
-                topics revised
-                <br />
-                <strong className="num" style={{ color: pct === 100 ? "var(--done)" : "var(--text)" }}>{pct}%</strong>
-              </span>
+              <span className={`dp-pct ${pct === 100 ? "full" : ""}`}>{pct}%</span>
             </div>
+            <div className="dp-label">topics revised today</div>
             <div className="segbar">
               {Array.from({ length: Math.min(v.total, 40) }, (_, i) => (
                 <i key={i} className={i < Math.round((v.doneToday.length / v.total) * Math.min(v.total, 40)) ? "on" : ""} />
@@ -82,26 +80,11 @@ export default function Today() {
         <Composer />
       </div>
 
-      <div className="tiles mt">
-        <div className="tile overdue">
-          <div className="v">{v.overdue.length}</div>
-          <div className="k">Overdue</div>
-        </div>
-        <div className="tile today">
-          <div className="v">{v.dueToday.length}</div>
-          <div className="k">Due today</div>
-        </div>
-        <div className="tile done">
-          <div className="v">{v.doneToday.length}</div>
-          <div className="k">Revised today</div>
-        </div>
-        <div className="tile">
-          <div className="v">
-            {v.streak}
-            <span className="of">{v.streak === 1 ? "day" : "days"}</span>
-          </div>
-          <div className="k">Streak</div>
-        </div>
+      <div className="qstats mt">
+        <Q tone="overdue" n={v.overdue.length} label="Overdue" sub={v.missedSteps ? `${v.missedSteps} ${v.missedSteps === 1 ? "step" : "steps"} missed` : "nothing missed"} />
+        <Q tone="today" n={v.dueToday.length} label="Due today" sub={v.dueToday.length ? "topics to revise" : "all clear"} />
+        <Q tone="done" n={v.doneToday.length} label="Revised" sub={v.doneStagesToday ? `${v.doneStagesToday} ${v.doneStagesToday === 1 ? "step" : "steps"} ticked today` : "none yet today"} />
+        <Q n={v.streak} label={v.streak === 1 ? "Day streak" : "Day streak"} sub={v.streak ? "keep it going" : "start today"} />
       </div>
 
       <div className="grid-2 today-body fill-body">
@@ -208,6 +191,21 @@ export default function Today() {
           </Link>
         </aside>
       </div>
+    </div>
+  );
+}
+
+function Q({ n, label, sub, tone }: { n: number; label: string; sub: string; tone?: string }) {
+  return (
+    <div className={`q ${tone ?? ""}`}>
+      <span className="q-num">{n}</span>
+      <span className="q-text">
+        <span className="q-label">
+          {tone && <i className="q-dot" />}
+          {label}
+        </span>
+        <span className="q-sub">{sub}</span>
+      </span>
     </div>
   );
 }
