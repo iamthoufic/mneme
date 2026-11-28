@@ -5,10 +5,13 @@ import { hasWebGPU, loadLocal, localProgress, LOCAL_MODELS } from "../lib/ai";
 import { listModels, providerById, PROVIDERS } from "../lib/providers";
 import { toast } from "./ui";
 
-/** Two-letter monogram tile instead of third-party logos. */
-function Mono({ name, on }: { name: string; on?: boolean }) {
-  const letters = name.replace(/\(.*\)/, "").trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
-  return <span className={`mono ${on ? "on" : ""}`}>{letters}</span>;
+// Provider logos from Lobe Icons (MIT, github.com/lobehub/lobe-icons). Shown only to identify each service.
+const LOGOS = import.meta.glob("../assets/ai/*.svg", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const logo = (id: string) => LOGOS[`../assets/ai/${id}.svg`]?.replace(/ height="1em"/, ' height="20"').replace(/ width="1em"/, ' width="20"').replace(/<title>.*?<\/title>/, "");
+
+function Logo({ id, on }: { id: string; on?: boolean }) {
+  const svg = logo(id);
+  return <span className={`mono logo ${on ? "on" : ""}`} aria-hidden dangerouslySetInnerHTML={svg ? { __html: svg } : undefined} />;
 }
 
 export function AiSettings() {
@@ -61,7 +64,7 @@ export function AiSettings() {
               const on = x.id === p.id;
               return (
                 <button key={x.id} role="radio" aria-checked={on} className={`prov ${on ? "on" : ""}`} onClick={() => setSetting("keyProvider", x.id)}>
-                  <Mono name={x.name} on={on} />
+                  <Logo id={x.id} on={on} />
                   <span className="prov-text">
                     <span className="prov-name">
                       {x.name}

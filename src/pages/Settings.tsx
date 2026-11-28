@@ -2,13 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
   Download, Upload, LogOut, Bell, CalendarPlus, Trash2, Moon, Sun, Smartphone, Tablet, Laptop, Monitor,
-  Cloud, HardDrive, Palette, Sparkles, Tags, Database, Keyboard, Check, Plus, ShieldCheck,
+  Cloud, HardDrive, Palette, Sparkles, Tags, Database, Keyboard, Check, Plus,
 } from "lucide-react";
 import { account, cloudAvailable, signIn, signOut } from "../lib/sync";
 import { settings, setSetting, useStore, type Settings as S } from "../lib/store";
 import { download, enableReminders, exportBackup, exportIcs, importBackup, maybeRemind, notifySupported } from "../lib/tasks";
 import { AiSettings } from "../components/AiSettings";
 import { TimePicker, formatTime } from "../components/TimePicker";
+import claudeSvg from "../assets/ai/anthropic.svg?raw";
+
+const CLAUDE = claudeSvg.replace(/ height="1em"/, ' height="18"').replace(/ width="1em"/, ' width="18"').replace(/<title>.*?<\/title>/, "");
 import { db, type Subject } from "../lib/db";
 import { addSubject, deleteSubject, updateSubject } from "../lib/repo";
 import { SUBJECT_COLORS } from "../lib/subjects";
@@ -345,26 +348,95 @@ export default function Settings() {
         </Cell>
       </div>
 
-      <footer className="mt-l" style={{ borderTop: "1px solid var(--line)", paddingTop: 28 }}>
-        <div className="between" style={{ alignItems: "flex-start" }}>
-          <div className="hstack" style={{ gap: 14, alignItems: "flex-start" }}>
-            <span style={{ color: "var(--text)" }}>
-              <Mark size={30} />
+      <About />
+    </div>
+  );
+}
+
+const CREDITS: [string, string, string][] = [
+  ["React", "Interface", "https://react.dev"],
+  ["Vite", "Build tool", "https://vite.dev"],
+  ["Dexie", "Offline database", "https://dexie.org"],
+  ["ts-fsrs", "Flashcard scheduling", "https://github.com/open-spaced-repetition/ts-fsrs"],
+  ["WebLLM", "On-device AI runtime", "https://github.com/mlc-ai/web-llm"],
+  ["Qwen and Gemma", "Open models for on-device AI", "https://huggingface.co/mlc-ai"],
+  ["Workbox", "Offline support", "https://developer.chrome.com/docs/workbox"],
+  ["Lucide", "Interface icons", "https://lucide.dev"],
+  ["Lobe Icons", "AI provider logos", "https://github.com/lobehub/lobe-icons"],
+  ["Radix Colors", "Colour scales", "https://www.radix-ui.com/colors"],
+  ["Arimo", "Typeface, via Fontsource", "https://fontsource.org/fonts/arimo"],
+];
+
+function About() {
+  return (
+    <section className="about mt-l" id="about">
+      <div className="about-grid">
+        <div className="about-card">
+          <div className="hstack" style={{ gap: 14 }}>
+            <span className="app-tile">
+              <Mark size={26} />
             </span>
             <div>
-              <div style={{ fontWeight: 700, fontSize: 17 }}>Mneme</div>
-              <div className="muted small">Study once. Revise on D0, 1, 3, 7, 14, 30, 60.</div>
+              <div className="about-title">Mneme</div>
+              <div className="muted small">Revision planner for MBBS and NEET-PG</div>
             </div>
           </div>
-          <div className="hstack small muted" style={{ gap: 8 }}>
-            <ShieldCheck size={16} /> Your notes never leave this device unless you sign in.
+          <p>
+            Study a topic once and Mneme brings it back on day 0, 1, 3, 7, 14, 30 and 60. Miss a day and it waits as overdue; the later dates never move.
+          </p>
+          <p>
+            It is free and needs no account. Everything is saved on your device and works offline. Google sync and AI help are there if you want them, and only if
+            you turn them on.
+          </p>
+        </div>
+
+        <div className="about-card">
+          <div className="eyebrow">Developer</div>
+          <div className="hstack" style={{ gap: 14, marginTop: 12 }}>
+            <img className="dev-avatar" src="/developer.webp" alt="" width={52} height={52} />
+            <div>
+              <div className="about-title">Mohamed Thoufic</div>
+              <div className="muted small">Designed and built Mneme</div>
+            </div>
+          </div>
+          <div className="dev-links">
+            <a href="https://github.com/iamthoufic" target="_blank" rel="noreferrer">
+              <span>GitHub</span>
+              <small>@iamthoufic</small>
+            </a>
+            <a href="https://x.com/iamthoufic" target="_blank" rel="noreferrer">
+              <span>X</span>
+              <small>@iamthoufic</small>
+            </a>
+            <a href="https://www.linkedin.com/in/mohamedthoufic/" target="_blank" rel="noreferrer">
+              <span>LinkedIn</span>
+              <small>mohamedthoufic</small>
+            </a>
+          </div>
+          <div className="built-with">
+            <span className="mono logo" aria-hidden dangerouslySetInnerHTML={{ __html: CLAUDE }} />
+            <span>
+              Built with <strong>Claude Code</strong>, Anthropic's AI coding tool, as a pair programmer.
+            </span>
           </div>
         </div>
-        <p className="muted small" style={{ marginTop: 18 }}>
-          Built with open source: ts-fsrs (flashcard scheduling), Dexie (offline storage), WebLLM (on-device AI), Workbox, Lucide icons and the Arimo typeface.
+      </div>
+
+      <div className="about-card" style={{ marginTop: 12 }}>
+        <div className="eyebrow">Built with open source</div>
+        <div className="credits">
+          {CREDITS.map(([name, what, href]) => (
+            <a key={name} href={href} target="_blank" rel="noreferrer">
+              <strong>{name}</strong>
+              <span>{what}</span>
+            </a>
+          ))}
+        </div>
+        <p className="muted small" style={{ margin: "16px 0 0" }}>
+          Product names and logos belong to their owners and are shown only to identify each service.
         </p>
-      </footer>
-    </div>
+      </div>
+    </section>
   );
 }
 

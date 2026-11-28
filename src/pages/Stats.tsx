@@ -98,7 +98,7 @@ export default function Stats() {
           <div>
             <h2 className="section">Activity</h2>
             <p className="muted small" style={{ margin: "4px 0 0" }}>
-              <strong className="num" style={{ color: "var(--text)" }}>{total}</strong> topics studied and revisions ticked in {year}
+              <strong className="num" style={{ color: "var(--text)" }}>{total.toLocaleString()}</strong> {total === 1 ? "activity" : "activities"} in {year}
             </p>
           </div>
           <div className="hstack">
@@ -138,7 +138,7 @@ export default function Stats() {
                   <i
                     key={c.day}
                     className={c.outside ? "blank" : `${level(c.revised + c.studied)} ${c.future ? "fut" : ""}`}
-                    onMouseEnter={(e) => !c.outside && showTip(e, c.future ? `${fmtShort(c.day, true)} · upcoming` : `${c.revised} revised · ${c.studied} new · ${fmtShort(c.day, true)}`)}
+                    onMouseEnter={(e) => !c.outside && showTip(e, ghText(c.revised + c.studied, c.day, c.future))}
                   />
                 ))}
               </div>
@@ -194,16 +194,13 @@ export default function Stats() {
               const pct = l.due ? Math.round((l.done / l.due) * 100) : 0;
               return (
                 <div key={d} className="meter">
-                  <span className="lab">D{d}</span>
-                  <span className="track2" title={`${l.done} done, ${missed} missed`}>
+                  <span className="lab">Day {d}</span>
+                  <span className="track2" title={l.due ? `${l.done} of ${l.due} done on time or late, ${missed} still missed` : "Not due yet"}>
                     <b style={{ width: `${l.due ? (l.done / l.due) * 100 : 0}%`, background: "var(--done-fill)" }} />
                     <b style={{ width: `${l.due ? (missed / l.due) * 100 : 0}%`, background: "var(--overdue-fill)", opacity: 0.8 }} />
                   </span>
                   <span className="val">
                     <strong>{l.due ? `${pct}%` : "–"}</strong>
-                    <span>
-                      {l.done}/{l.due}
-                    </span>
                   </span>
                 </div>
               );
@@ -244,6 +241,17 @@ export default function Stats() {
       )}
     </div>
   );
+}
+
+const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const ordinal = (n: number) => n + (n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th");
+
+/** GitHub's tooltip wording: "No activity on March 16th." / "3 activities on March 16th." */
+function ghText(n: number, day: string, future: boolean) {
+  const d = fromKey(day);
+  const when = `${MONTHS_LONG[d.getMonth()]} ${ordinal(d.getDate())}`;
+  if (future) return `${when} is still ahead.`;
+  return n === 0 ? `No activity on ${when}.` : `${n} ${n === 1 ? "activity" : "activities"} on ${when}.`;
 }
 
 function Tile({ v, k, of, unit, tone, ctx, meter }: { v: number; k: string; of?: number | string; unit?: string; tone?: string; ctx?: string; meter?: number }) {

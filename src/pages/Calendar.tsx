@@ -167,7 +167,7 @@ function MonthView({ sel, today, idx, byId, onPick, onOpen }: { sel: DayKey; tod
       <div className="cal-month">
         <div className="cal" role="grid" style={{ "--rows": cells.length / 7 } as React.CSSProperties}>
           {WD.map((w, i) => (
-            <div key={w} className={`h ${i === 0 || i === 6 ? "we" : ""}`}>
+            <div key={w} className={`h ${i === 0 || i === 6 ? "we" : ""} ${i === fromKey(today).getDay() ? "now" : ""}`}>
               {w}
             </div>
           ))}

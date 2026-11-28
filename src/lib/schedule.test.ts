@@ -26,14 +26,14 @@ describe("Revision-60 schedule", () => {
     const t = { studiedOn: "2026-11-22", done: { 0: "2026-11-22", 1: "2026-11-23" } };
     const p = pending(t, "2026-11-27");
     expect(p).toHaveLength(1);
-    expect(p[0]).toMatchObject({ label: "D3", status: "overdue", late: 2, due: "2026-11-25" });
+    expect(p[0]).toMatchObject({ label: "Day 3", status: "overdue", late: 2, due: "2026-11-25" });
     // D7 stays on its original date
     expect(stages(t, "2026-11-27")[3].due).toBe("2026-11-29");
   });
 
   it("stays overdue weeks later until ticked", () => {
     const t = { studiedOn: "2026-11-22", done: {} };
-    expect(pending(t, "2027-03-01").map((s) => s.label)).toEqual(["D0", "D1", "D3", "D7", "D14", "D30", "D60"]);
+    expect(pending(t, "2027-03-01").map((s) => s.label)).toEqual(["Day 0", "Day 1", "Day 3", "Day 7", "Day 14", "Day 30", "Day 60"]);
   });
 
   it("handles month and leap-year boundaries", () => {

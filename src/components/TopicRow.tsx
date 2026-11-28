@@ -76,7 +76,7 @@ export function TopicRow({ topic, subject, today, mode }: { topic: Topic; subjec
 function DueChips({ stages: due }: { stages: Stage[] }) {
   const missed = due.filter((s) => s.status === "overdue");
   const todays = due.filter((s) => s.status === "today");
-  const range = missed.length > 1 ? `${missed[0].label}–${missed[missed.length - 1].label}` : missed[0]?.label;
+  const range = missed.length > 1 ? `${missed[0].label}–${missed[missed.length - 1].label.replace("Day ", "")}` : missed[0]?.label;
   return (
     <>
       {missed.length > 0 && (

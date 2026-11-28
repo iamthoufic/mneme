@@ -152,7 +152,10 @@ export default function TopicPage() {
             aria-pressed={!!s.doneOn}
             aria-label={`${s.label}, ${fmtShort(s.due)}, ${s.status}`}
           >
-            <span className="lbl">{s.label}</span>
+            <span className="lbl">
+              <small>Day</small>
+              {s.label.replace("Day ", "")}
+            </span>
             <span className="dt">
               {fmtShort(s.due)}
               {s.due.slice(0, 4) !== today.slice(0, 4) ? ` ’${s.due.slice(2, 4)}` : ""}

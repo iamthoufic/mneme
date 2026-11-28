@@ -3,7 +3,7 @@ import { addDays, diffDays, type DayKey } from "./dates";
 /** The Revision-60 ladder: days after the original study date. */
 export const INTERVALS = [0, 1, 3, 7, 14, 30, 60] as const;
 export const STAGE_COUNT = INTERVALS.length;
-export const stageLabel = (i: number) => `D${INTERVALS[i]}`;
+export const stageLabel = (i: number) => `Day ${INTERVALS[i]}`;
 
 /** stage index -> day the revision was ticked off */
 export type DoneMap = Record<number, DayKey>;
@@ -35,7 +35,7 @@ export function stages(t: Schedulable, today: DayKey): Stage[] {
     const doneOn = t.done?.[index];
     const late = diffDays(due, today);
     const status: StageStatus = doneOn ? "done" : late > 0 ? "overdue" : late === 0 ? "today" : "upcoming";
-    return { index, label: `D${offset}`, due, doneOn, status, late };
+    return { index, label: `Day ${offset}`, due, doneOn, status, late };
   });
 }
 
