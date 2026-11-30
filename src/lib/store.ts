@@ -39,6 +39,10 @@ export interface Settings {
   mcpToken?: string;
   mcpLastSync?: number;
   mcpApplied?: string[];
+  appIcon: "ember" | "sunrise" | "kiln" | "dune" | "classic";
+  font: "sans" | "serif" | "rounded" | "mono";
+  /** index into TEXT_SIZES (appearance.ts); 2 = 100% */
+  textSize: number;
 }
 
 const DEFAULTS: Settings = {
@@ -50,7 +54,10 @@ const DEFAULTS: Settings = {
   keyProvider: "gemini",
   apiKeys: {},
   apiModels: {},
-  localModel: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+  localModel: "Qwen3.5-4B-q4f16_1-MLC",
+  appIcon: "ember",
+  font: "sans",
+  textSize: 2,
 };
 
 /** 12-hour if the device's locale uses it (en-IN, en-US…), otherwise 24-hour. */
@@ -73,6 +80,8 @@ function load(): Settings {
       raw.apiKeys = { gemini: raw.geminiKey ?? "" };
       raw.apiModels = { gemini: raw.geminiModel ?? "" };
     }
+    // older builds offered smaller models; move everyone to the current default
+    if (typeof raw.localModel === "string" && !raw.localModel.startsWith("Qwen3.5")) delete raw.localModel;
     delete raw.geminiKey;
     delete raw.geminiModel;
     return { ...DEFAULTS, ...raw };

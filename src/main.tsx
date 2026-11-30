@@ -7,6 +7,9 @@ import { ensureDefaultSubjects } from "./lib/repo";
 import { initAccount } from "./lib/sync";
 import { maybeRemind } from "./lib/tasks";
 import { startConnectorSync } from "./lib/mcp";
+import { startAppearance } from "./lib/appearance";
+
+startAppearance();
 
 // Ask the browser not to evict our IndexedDB under storage pressure.
 navigator.storage?.persist?.().catch(() => {});

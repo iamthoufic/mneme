@@ -11,6 +11,33 @@ import type { Op, Snapshot } from "../server/types";
 export type McpStatus = { state: "off" | "syncing" | "ok" | "unavailable" | "error"; message?: string; applied?: number };
 export const mcpStatus = createStore<McpStatus>({ state: settings.get().mcpToken ? "ok" : "off" });
 
+/** Whether this deployment can store private connections: null while unknown. */
+export const mcpStorage = createStore<boolean | null>(null);
+
+/** Ask the server once whether private links can work here. Never creates anything. */
+export async function probeConnector(): Promise<boolean> {
+  try {
+    const res = await fetch("/api/mcp-sync", { method: "GET", headers: { accept: "application/json" } });
+    const json = res.ok && (res.headers.get("content-type") ?? "").includes("json");
+    const ok = json && (await res.json()).storage === true;
+    mcpStorage.set(ok);
+    // The server says outright it has no storage: a saved private link can't work, so drop it.
+    // (A network error or a missing endpoint is not that answer, so those never clear a link.)
+    if (json && !ok && settings.get().mcpToken) {
+      setSetting("mcpToken", undefined);
+      setSetting("mcpApplied", []);
+      mcpStatus.set({ state: "off" });
+    }
+    return ok;
+  } catch {
+    mcpStorage.set(false);
+    return false;
+  }
+}
+
+/** Works everywhere, no storage needed: the assistant can create flashcards/MCQs and hand back an import link. */
+export const openConnectorUrl = () => `${location.origin}/api/mcp`;
+
 const b64u = (u: Uint8Array) => btoa(String.fromCharCode(...u)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 export function newToken() {
@@ -27,7 +54,7 @@ async function snapshot(): Promise<Snapshot> {
     updatedAt: Date.now(),
     subjects: subjects.filter(alive).map(({ id, name, short }) => ({ id, name, short })),
     topics: topics.filter(alive).map(({ id, subjectId, title, studiedOn, done, note }) => ({ id, subjectId, title, studiedOn, done, note })),
-    cards: cards.filter(alive).map(({ id, topicId, front, back }) => ({ id, topicId, front, back })),
+    cards: cards.filter(alive).map(({ id, topicId, front, back, options, answer }) => ({ id, topicId, front, back, ...(options ? { options, answer } : {}) })),
   };
 }
 
@@ -59,8 +86,8 @@ async function apply(op: Op): Promise<boolean> {
 let running = false;
 
 /** Share the latest data and bring in anything an assistant added. */
-export async function syncConnector(): Promise<void> {
-  const token = settings.get().mcpToken;
+export async function syncConnector(tokenOverride?: string): Promise<void> {
+  const token = tokenOverride ?? settings.get().mcpToken;
   if (!token || running || !navigator.onLine) return;
   running = true;
   mcpStatus.set((s) => ({ ...s, state: "syncing" }));
@@ -74,7 +101,8 @@ export async function syncConnector(): Promise<void> {
         body: JSON.stringify({ token, snapshot: await snapshot(), ack }),
       });
       if (res.status === 503 || res.status === 404 || !(res.headers.get("content-type") ?? "").includes("json")) {
-        mcpStatus.set({ state: "unavailable", message: "The connector isn't switched on for this site yet." });
+        mcpStorage.set(false);
+        mcpStatus.set({ state: "unavailable", message: "Private links aren't set up on this site yet." });
         return;
       }
       if (!res.ok) throw new Error(`Sync failed (${res.status})`);
@@ -106,13 +134,23 @@ export async function turnOffConnector() {
   mcpStatus.set({ state: "off" });
 }
 
-export async function createConnector(): Promise<string> {
-  await turnOffConnector();
+/**
+ * Make a private link. The link is only saved (and shown) after the server has stored the first
+ * snapshot, so a deployment without storage never flashes a link that then disappears.
+ */
+export async function createConnector(): Promise<string | null> {
+  if (!(await probeConnector())) {
+    mcpStatus.set({ state: "unavailable", message: "Private links aren't set up on this site yet." });
+    return null;
+  }
   const token = newToken();
+  await syncConnector(token);
+  if (mcpStatus.get().state !== "ok") return null;
+  const old = settings.get().mcpToken;
+  setSetting("mcpApplied", []);
   setSetting("mcpToken", token);
-  await syncConnector();
-  // Don't hand out a link that can't work yet.
-  if (mcpStatus.get().state === "unavailable") setSetting("mcpToken", undefined);
+  setSetting("mcpLastSync", Date.now());
+  if (old) fetch("/api/mcp-sync", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: old }) }).catch(() => {});
   return token;
 }
 

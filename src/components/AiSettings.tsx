@@ -138,7 +138,8 @@ export function AiSettings() {
         ) : (
           <div className="stack">
             <p className="small muted" style={{ margin: 0 }}>
-              An open-weight model running in your browser (WebLLM). One download, then offline and private. Less accurate than the big providers; check every card.
+              <strong>Qwen 3.5</strong> runs inside your browser: one download, then <strong>offline and private</strong>. It writes flashcards, MCQs and answers, sticks to your notes and
+              skips facts it isn't sure of. Still, <strong>check every card</strong> against your textbook. It works alongside Connect AI app.
             </p>
             <div className="themes">
               {LOCAL_MODELS.map((m) => (
@@ -148,7 +149,7 @@ export function AiSettings() {
                     <span className="tick">{s.localModel === m.id && <Check size={12} strokeWidth={3.5} />}</span>
                   </span>
                   <span className="small muted" style={{ padding: "0 2px" }}>
-                    {m.size} · {m.note}
+                    <strong>{m.size}</strong> · {m.note}
                   </span>
                 </button>
               ))}

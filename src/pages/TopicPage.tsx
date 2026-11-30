@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
-import { ArrowLeft, CalendarDays, Check as CheckIcon, Sparkles, Trash2, Plus, X } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check as CheckIcon, Sparkles, Trash2, Plus } from "lucide-react";
 import { db, alive } from "../lib/db";
 import { fmtShort, todayKey } from "../lib/dates";
 import { doneCount, stages, STAGE_COUNT } from "../lib/schedule";
 import { addCards, deleteCard, deleteTopic, restoreTopic, setStageDone, updateTopic } from "../lib/repo";
-import { generateCards, highYieldPoints } from "../lib/ai";
+import { highYieldPoints } from "../lib/ai";
+import { AiStudio } from "../components/StudyKit";
 import { requireAi } from "../components/AiGate";
 import { DatePicker } from "../components/DatePicker";
 import { SubjectPicker } from "../components/Composer";
@@ -42,8 +43,8 @@ export default function TopicPage() {
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
   const [loadedId, setLoadedId] = useState("");
-  const [busy, setBusy] = useState<"" | "cards" | "points">("");
-  const [draft, setDraft] = useState<{ front: string; back: string; keep: boolean }[]>([]);
+  const [busy, setBusy] = useState<"" | "points">("");
+  const [studio, setStudio] = useState(false);
   const [newCard, setNewCard] = useState({ front: "", back: "" });
 
   // load once per topic so live updates don't fight the cursor
@@ -73,17 +74,10 @@ export default function TopicPage() {
   const st = stages(topic, today);
   const n = doneCount(topic);
 
-  const runCards = async () => {
-    setBusy("cards");
-    try {
-      const out = await generateCards(topic.title, subject?.name ?? "", note);
-      setDraft(out.map((c) => ({ ...c, keep: true })));
-      if (!out.length) toast("No cards came back. Try again.");
-    } catch (e) {
-      toast((e as Error).message);
-    } finally {
-      setBusy("");
-    }
+  const appendNote = (text: string) => {
+    const next = note.trim() ? `${note.trimEnd()}\n\n${text}` : text;
+    setNote(next);
+    updateTopic(id, { note: next });
   };
 
   const runPoints = async () => {
@@ -202,57 +196,23 @@ export default function TopicPage() {
               Review these
             </Link>
           )}
-          <button className="btn sm" onClick={() => requireAi() && runCards()} disabled={!!busy}>
-            <Sparkles size={15} /> {busy === "cards" ? "Generating…" : "Generate with AI"}
+          <button className={`btn sm ${studio ? "primary" : ""}`} onClick={() => setStudio((x) => !x)}>
+            <Sparkles size={15} /> AI study
           </button>
         </div>
       </div>
 
-      {draft.length > 0 && (
-        <div className="panel mt-s stack">
-          <div className="between">
-            <strong>Check these before adding. AI can be wrong.</strong>
-            <button className="btn ghost sm icon" onClick={() => setDraft([])} aria-label="Discard">
-              <X size={16} />
-            </button>
-          </div>
-          {draft.map((c, i) => (
-            <label key={i} className="hstack" style={{ alignItems: "flex-start", gap: 12 }}>
-              <input
-                type="checkbox"
-                checked={c.keep}
-                onChange={() => setDraft((d) => d.map((x, j) => (j === i ? { ...x, keep: !x.keep } : x)))}
-                style={{ marginTop: 5, width: 18, height: 18 }}
-              />
-              <span>
-                <strong>{c.front}</strong>
-                <br />
-                <span className="muted">{c.back}</span>
-              </span>
-            </label>
-          ))}
-          <div>
-            <button
-              className="btn primary"
-              onClick={async () => {
-                const keep = draft.filter((d) => d.keep);
-                await addCards(id, keep);
-                setDraft([]);
-                toast(`Added ${keep.length} cards`);
-              }}
-            >
-              Add {draft.filter((d) => d.keep).length} cards
-            </button>
-          </div>
-        </div>
-      )}
+      {studio && <AiStudio topicId={id} topic={topic.title} subject={subject?.name ?? ""} notes={note} onAppendNote={appendNote} onClose={() => setStudio(false)} />}
 
       <div className="list mt-s">
         {cards.map((c) => (
           <div key={c.id} className="row" style={{ gridTemplateColumns: "1fr auto" }}>
             <div>
-              <div style={{ fontWeight: 650 }}>{c.front}</div>
-              <div className="muted">{c.back}</div>
+              <div style={{ fontWeight: 650 }}>
+                {c.options && <span className="tag" style={{ marginRight: 8 }}>MCQ</span>}
+                {c.front}
+              </div>
+              <div className="muted">{c.options && c.answer !== undefined ? `${"ABCDEF"[c.answer]}. ${c.back}` : c.back}</div>
             </div>
             <button className="btn ghost sm icon" aria-label="Delete card" onClick={() => deleteCard(c.id)}>
               <Trash2 size={15} />

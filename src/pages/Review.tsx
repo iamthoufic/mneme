@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
+import { Check as CheckIcon, X } from "lucide-react";
 import { db, alive, type Card } from "../lib/db";
 import { GRADES, gradeCard, previewIntervals, Rating } from "../lib/repo";
+import { CardPreview } from "../components/StudyKit";
 import { useSubjects } from "../components/ui";
 
 const NAMES: Record<number, string> = { [Rating.Again]: "Again", [Rating.Hard]: "Hard", [Rating.Good]: "Good", [Rating.Easy]: "Easy" };
+const LETTERS = "ABCDEF";
 
 function span(d: Date) {
   const mins = Math.round((d.getTime() - Date.now()) / 60000);
@@ -15,6 +18,18 @@ function span(d: Date) {
   return days < 30 ? `${days}d` : `${Math.round(days / 30)}mo`;
 }
 
+// What a card looks like, shown before the first card exists.
+const SAMPLES = [
+  { front: "Drug of choice for absence seizures?", back: "Ethosuximide (valproate if tonic-clonic seizures coexist)." },
+  {
+    front: "Schwartze sign is seen in",
+    back: "Otosclerosis",
+    options: ["Otosclerosis", "Glomus tympanicum", "Ménière's disease", "Acoustic neuroma"],
+    answer: 0,
+    explain: "Flamingo-pink blush behind the drum from active otospongiosis.",
+  },
+];
+
 export default function Review() {
   const [params] = useSearchParams();
   const topicId = params.get("topic");
@@ -23,6 +38,7 @@ export default function Review() {
   const [queue, setQueue] = useState<Card[] | null>(null);
   const [i, setI] = useState(0);
   const [show, setShow] = useState(false);
+  const [picked, setPicked] = useState<number | null>(null);
 
   const total = useLiveQuery(async () => (await db.cards.toArray()).filter(alive).length, []) ?? 0;
   const topics = useLiveQuery(() => db.topics.toArray(), []) ?? [];
@@ -34,11 +50,15 @@ export default function Review() {
       setQueue(all.sort((a, b) => a.due - b.due));
       setI(0);
       setShow(false);
+      setPicked(null);
     })();
   }, [topicId]);
 
   const card = queue?.[i];
+  const mcq = !!card?.options && card.options.length >= 2 && card.answer !== undefined;
   const preview = useMemo(() => (card ? previewIntervals(card) : {}), [card]);
+  // after an MCQ, suggest the grade: right → Good, wrong → Again
+  const suggested = mcq && picked !== null ? (picked === card!.answer ? Rating.Good : Rating.Again) : Rating.Good;
 
   const grade = async (g: number) => {
     if (!card) return;
@@ -47,14 +67,23 @@ export default function Review() {
     if (g === Rating.Again) setQueue((q) => (q ? [...q, card] : q));
     setI((n) => n + 1);
     setShow(false);
+    setPicked(null);
+  };
+
+  const pick = (n: number) => {
+    if (show) return;
+    setPicked(n);
+    setShow(true);
   };
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).tagName === "INPUT") return;
+      if (!show && mcq && /^[1-6]$/.test(e.key) && Number(e.key) <= card!.options!.length) return pick(Number(e.key) - 1);
       if (e.key === " " || e.key === "Enter") {
         e.preventDefault();
-        setShow(true);
+        if (!show) setShow(true);
+        else grade(suggested);
       } else if (show && ["1", "2", "3", "4"].includes(e.key)) grade(GRADES[Number(e.key) - 1]);
     };
     window.addEventListener("keydown", k);
@@ -75,50 +104,98 @@ export default function Review() {
           </span>
         )}
       </div>
-      <p className="sub" style={{ marginTop: 8 }}>
-        Scheduled with FSRS, the open-source algorithm used by Anki. Separate from your 7-step topic revisions.
-      </p>
+      {card && (
+        <div className="fc-progress mt-s" aria-hidden>
+          <i style={{ width: `${(i / queue.length) * 100}%` }} />
+        </div>
+      )}
 
       {!card ? (
-        <div className="empty mt">
-          <strong>{queue.length ? "Session done." : total ? "Nothing due right now." : "No flashcards yet."}</strong>
-          {total
-            ? "Come back later; each card returns when you are about to forget it."
-            : "Open any topic and add cards by hand, or let AI draft them from your notes."}
-          <div className="mt">
-            <Link to="/" className="btn">
-              Back to today
-            </Link>
+        <>
+          <div className="empty mt">
+            <strong>{queue.length ? "Session done." : total ? "Nothing due right now." : "No flashcards yet."}</strong>
+            {total ? (
+              "Each card comes back just before you would forget it."
+            ) : (
+              <span>
+                Open a topic and tap <strong>AI study</strong> to make flashcards or MCQs, or add your own.
+              </span>
+            )}
+            <div className="mt">
+              <Link to="/" className="btn">
+                Back to today
+              </Link>
+            </div>
           </div>
-        </div>
+          {!total && (
+            <div className="mt-l">
+              <div className="eyebrow" style={{ marginBottom: 10 }}>
+                What a card looks like
+              </div>
+              <div className="sc-list two">
+                {SAMPLES.map((c) => (
+                  <CardPreview key={c.front} card={c} />
+                ))}
+              </div>
+            </div>
+          )}
+        </>
       ) : (
         <>
-          <div className="flash mt">
+          <article className="fc mt">
             {topic && (
-              <div className="hstack small muted" style={{ fontWeight: 600 }}>
-                <span className="dot" style={{ background: subject?.color }} /> {subject?.name} · {topic.title}
+              <div className="fc-eyebrow">
+                <span className="dot" style={{ background: subject?.color }} /> {subject?.name} · <strong>{topic.title}</strong>
+                {mcq && <span className="tag" style={{ marginLeft: "auto" }}>MCQ</span>}
               </div>
             )}
-            <div className="q">{card.front}</div>
-            {show && <div className="a">{card.back}</div>}
-          </div>
+            <div className="fc-q">{card.front}</div>
+
+            {mcq ? (
+              <div className="fc-opts">
+                {card.options!.map((o, n) => {
+                  const state = !show ? "" : n === card.answer ? "right" : n === picked ? "wrong" : "dim";
+                  return (
+                    <button key={n} className={`fc-opt ${state}`} onClick={() => pick(n)} disabled={show}>
+                      <b>{LETTERS[n]}</b>
+                      <span>{o}</span>
+                      {state === "right" && <CheckIcon size={18} strokeWidth={3} />}
+                      {state === "wrong" && <X size={18} strokeWidth={3} />}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              show && (
+                <>
+                  <hr className="fc-rule" />
+                  <div className="fc-a">{card.back}</div>
+                </>
+              )
+            )}
+            {show && card.explain && <div className="fc-why">{card.explain}</div>}
+          </article>
+
           <div className="mt">
             {!show ? (
-              <button className="btn primary" style={{ width: "100%", height: 56, fontSize: 17 }} onClick={() => setShow(true)}>
-                Show answer <kbd style={{ color: "inherit", borderColor: "currentColor", opacity: 0.6 }}>Space</kbd>
-              </button>
+              !mcq && (
+                <button className="btn primary" style={{ width: "100%", height: 56, fontSize: 17 }} onClick={() => setShow(true)}>
+                  Show answer <kbd style={{ color: "inherit", borderColor: "currentColor", opacity: 0.6 }}>Space</kbd>
+                </button>
+              )
             ) : (
               <div className="grades">
                 {GRADES.map((g, n) => (
-                  <button key={g} className={`btn ${g === Rating.Good ? "primary" : ""}`} onClick={() => grade(g)}>
+                  <button key={g} className={`btn ${g === suggested ? "primary" : ""}`} onClick={() => grade(g)}>
                     {NAMES[g]}
-                    <small style={g === Rating.Good ? { color: "inherit", opacity: 0.7 } : undefined}>
+                    <small style={g === suggested ? { color: "inherit", opacity: 0.7 } : undefined}>
                       {preview[g] ? span(preview[g]) : ""} · {n + 1}
                     </small>
                   </button>
                 ))}
               </div>
             )}
+            {!show && mcq && <p className="small muted" style={{ textAlign: "center" }}>Tap an option, or press 1 to {card.options!.length}.</p>}
           </div>
         </>
       )}

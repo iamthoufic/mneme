@@ -6,6 +6,7 @@
  */
 import { pending, stages, INTERVALS, isComplete } from "../lib/schedule";
 import type { Op, Snapshot, SnapTopic, Vault } from "./types";
+import { cleanCard, encodeSet, importLink, MAX_CARDS, type StudyCard } from "../lib/studyset";
 
 export const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 export const SERVER_INFO = { name: "mneme", title: "Mneme", version: "1.0.0" };
@@ -14,7 +15,16 @@ const INSTRUCTIONS =
   "Mneme is a medical student's spaced-revision planner (MBBS / NEET-PG). Every topic is revised on a fixed ladder: Day 0, 1, 3, 7, 14, 30 and 60 after it was studied; missed steps stay overdue. " +
   "Call get_today or list_topics first to get real topic ids; never invent ids. When asked to make flashcards, read the topic with get_topic (its notes and existing cards) and write short, exam-focused question/answer cards with add_flashcards. Dates are YYYY-MM-DD in the student's time zone.";
 
+const OPEN_INSTRUCTIONS =
+  "Mneme is a medical student's spaced-revision planner (MBBS / NEET-PG). This connection turns flashcards and MCQs you write into an import link: " +
+  "write accurate, exam-focused content, call create_flashcards or create_mcqs, then give the student the returned import_link as a clickable link. Opening it adds the set to Mneme. " +
+  "Use standard textbook facts only (Robbins, Harrison, KDT, Ganong, Park, Bailey & Love); if you are unsure of a fact, leave that card out.";
+
 export interface Backend {
+  /** "open": no private link or no storage; only the create_* tools, which return import links */
+  mode?: "full" | "open";
+  /** site origin, for import links */
+  origin?: string;
   load(): Promise<Vault>;
   save(v: Vault): Promise<void>;
   now(): number;
@@ -27,6 +37,8 @@ interface Tool {
   description: string;
   writes: boolean;
   inputSchema: Json;
+  /** works without stored study data (open mode) */
+  open?: boolean;
   run(args: Json, ctx: Ctx): unknown;
 }
 interface Ctx {
@@ -70,7 +82,82 @@ function findTopic(ctx: Ctx, id: unknown) {
   return t;
 }
 
+async function createSet(a: Json, ctx: Ctx, kind: "flashcards" | "mcqs") {
+  const raw = kind === "mcqs" ? a.questions : a.cards;
+  const cards = (Array.isArray(raw) ? raw : []).map(cleanCard).filter((c): c is StudyCard => !!c).slice(0, MAX_CARDS);
+  if (!cards.length) throw new Error(kind === "mcqs" ? "No valid questions: each needs a question, 2-6 options and the correct letter." : "No valid cards: each needs a front and a back.");
+  const topic = ctx.snap.topics.find((t) => t.id === a.topic_id);
+  if (topic && ctx.backend.mode !== "open") {
+    const withIds = cards.map((c) => ({ id: ctx.backend.newId(), ...c }));
+    ctx.ops.push({ id: ctx.backend.newId(), at: ctx.backend.now(), type: "add_cards", topicId: topic.id, cards: withIds });
+    ctx.snap.cards.push(...withIds.map((c) => ({ ...c, topicId: topic.id })));
+    return { added: cards.length, topic: topic.title, note: "Added to the topic. They appear in Mneme the next time the app is open." };
+  }
+  const code = await encodeSet({ v: 1, title: str(a.title, 160) || "Study set", subject: str(a.subject, 80) || undefined, cards });
+  return {
+    import_link: importLink(ctx.backend.origin ?? "https://mneme-notes.vercel.app", code),
+    count: cards.length,
+    kind,
+    note: "Give the student this link. Opening it shows the set in Mneme, where they pick the topic and add it.",
+  };
+}
+
 export const TOOLS: Tool[] = [
+  {
+    name: "create_flashcards",
+    description:
+      "Make question/answer flashcards and get an import link that adds them to Mneme. One high-yield fact per card; front is a direct question, back is the answer in under 25 words. Show the returned import_link to the student as a clickable link.",
+    writes: true,
+    open: true,
+    inputSchema: {
+      type: "object",
+      properties: {
+        title: { type: "string", description: "Topic name, e.g. Otosclerosis" },
+        subject: { type: "string", description: "Subject, e.g. ENT" },
+        topic_id: { type: "string", description: "Optional: an existing Mneme topic id (private link only); cards go straight into it" },
+        cards: {
+          type: "array",
+          minItems: 1,
+          maxItems: MAX_CARDS,
+          items: { type: "object", properties: { front: { type: "string" }, back: { type: "string" }, explain: { type: "string" } }, required: ["front", "back"] },
+        },
+      },
+      required: ["title", "cards"],
+    },
+    run: (a, ctx) => createSet(a, ctx, "flashcards"),
+  },
+  {
+    name: "create_mcqs",
+    description:
+      "Make NEET-PG style multiple-choice questions and get an import link that adds them to Mneme. Four options each, exactly one correct, with a short explanation. Show the returned import_link to the student as a clickable link.",
+    writes: true,
+    open: true,
+    inputSchema: {
+      type: "object",
+      properties: {
+        title: { type: "string", description: "Topic name" },
+        subject: { type: "string" },
+        topic_id: { type: "string", description: "Optional: an existing Mneme topic id (private link only)" },
+        questions: {
+          type: "array",
+          minItems: 1,
+          maxItems: MAX_CARDS,
+          items: {
+            type: "object",
+            properties: {
+              question: { type: "string" },
+              options: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 6 },
+              answer: { type: "string", description: "Letter of the correct option: A, B, C or D" },
+              explanation: { type: "string" },
+            },
+            required: ["question", "options", "answer"],
+          },
+        },
+      },
+      required: ["title", "questions"],
+    },
+    run: (a, ctx) => createSet(a, ctx, "mcqs"),
+  },
   {
     name: "get_today",
     description: "Today's revision list: overdue topics, topics due today, and totals. Start here.",
@@ -157,8 +244,9 @@ export const TOOLS: Tool[] = [
       const t = findTopic(ctx, a.topic_id);
       const cards = (Array.isArray(a.cards) ? a.cards : [])
         .slice(0, 30)
-        .map((c) => ({ id: ctx.backend.newId(), front: str((c as Json).front, 400), back: str((c as Json).back, 800) }))
-        .filter((c) => c.front && c.back);
+        .map(cleanCard)
+        .filter((c): c is StudyCard => !!c)
+        .map((c) => ({ id: ctx.backend.newId(), ...c }));
       if (!cards.length) throw new Error("No valid cards: each needs a front and a back.");
       ctx.ops.push({ id: ctx.backend.newId(), at: ctx.backend.now(), type: "add_cards", topicId: t.id, cards });
       ctx.snap.cards.push(...cards.map((c) => ({ ...c, topicId: t.id })));
@@ -224,6 +312,8 @@ export const TOOLS: Tool[] = [
   },
 ];
 
+const emptySnap = (): Snapshot => ({ v: 1, tz: "UTC", updatedAt: 0, subjects: [], topics: [], cards: [] });
+
 interface Rpc {
   jsonrpc?: string;
   id?: string | number | null;
@@ -244,14 +334,14 @@ export async function handleRpc(msg: Rpc, backend: Backend): Promise<object | nu
         protocolVersion: PROTOCOL_VERSIONS.includes(wanted) ? wanted : PROTOCOL_VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: SERVER_INFO,
-        instructions: INSTRUCTIONS,
+        instructions: backend.mode === "open" ? OPEN_INSTRUCTIONS : INSTRUCTIONS,
       });
     }
     case "ping":
       return ok(msg.id, {});
     case "tools/list":
       return ok(msg.id, {
-        tools: TOOLS.map((t) => ({
+        tools: TOOLS.filter((t) => backend.mode !== "open" || t.open).map((t) => ({
           name: t.name,
           title: t.name.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()),
           description: t.description,
@@ -260,16 +350,17 @@ export async function handleRpc(msg: Rpc, backend: Backend): Promise<object | nu
         })),
       });
     case "tools/call": {
-      const tool = TOOLS.find((t) => t.name === msg.params?.name);
+      const tool = TOOLS.find((t) => t.name === msg.params?.name && (backend.mode !== "open" || t.open));
       if (!tool) return err(msg.id, -32602, `Unknown tool: ${String(msg.params?.name)}`);
-      const vault = await backend.load();
+      const vault: Vault = backend.mode === "open" ? { snapshot: emptySnap(), ops: [] } : await backend.load();
+      if (!vault.snapshot && tool.open) vault.snapshot = emptySnap();
       if (!vault.snapshot) {
         return ok(msg.id, { content: [{ type: "text", text: "Mneme hasn't shared any data yet. Open the Mneme app once so it can sync, then try again." }], isError: true });
       }
       const ctx: Ctx = { snap: vault.snapshot, today: todayIn(vault.snapshot.tz, backend.now()), ops: [], backend };
       try {
-        const out = tool.run((msg.params?.arguments as Json) ?? {}, ctx);
-        if (ctx.ops.length) await backend.save({ snapshot: ctx.snap, ops: [...vault.ops, ...ctx.ops].slice(-500) });
+        const out = await tool.run((msg.params?.arguments as Json) ?? {}, ctx);
+        if (ctx.ops.length && backend.mode !== "open") await backend.save({ snapshot: ctx.snap, ops: [...vault.ops, ...ctx.ops].slice(-500) });
         return ok(msg.id, { content: [{ type: "text", text: JSON.stringify(out) }], structuredContent: Array.isArray(out) ? { items: out } : out, isError: false });
       } catch (e) {
         return ok(msg.id, { content: [{ type: "text", text: (e as Error).message }], isError: true });

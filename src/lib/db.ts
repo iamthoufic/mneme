@@ -32,6 +32,10 @@ export interface Card extends SyncFields {
   topicId: string;
   front: string;
   back: string;
+  /** MCQ only: the options, the index of the correct one, and why */
+  options?: string[];
+  answer?: number;
+  explain?: string;
   /** serialised ts-fsrs card state */
   fsrs: string;
   /** epoch ms when next due, indexed for the review queue */

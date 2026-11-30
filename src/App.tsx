@@ -21,6 +21,7 @@ const Review = lazy(() => import("./pages/Review"));
 const DailyNotes = lazy(() => import("./pages/Notula"));
 const SettingsPage = lazy(() => import("./pages/Settings"));
 const More = lazy(() => import("./pages/More"));
+const Import = lazy(() => import("./pages/Import"));
 
 /** `go` is the second key after G (Gmail / Linear style). */
 export const NAV = [
@@ -393,6 +394,7 @@ export default function App() {
               <Route path="/stats" element={<Stats />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/more" element={<More />} />
+              <Route path="/import" element={<Import />} />
               <Route path="*" element={<Today />} />
             </Routes>
           </Suspense>

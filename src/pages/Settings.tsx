@@ -2,21 +2,22 @@ import { useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
   ArrowUpRight, Download, Upload, LogOut, Bell, CalendarPlus, Trash2, Moon, Sun, Smartphone, Tablet, Laptop, Monitor,
-  Cloud, HardDrive, Palette, Sparkles, Tags, Database, Keyboard, Check, Plus,
+  Cloud, HardDrive, Palette, Sparkles, Tags, Database, Keyboard, Check, Plus, AlertTriangle,
 } from "lucide-react";
 import { account, cloudAvailable, signIn, signOut } from "../lib/sync";
 import { settings, setSetting, useStore, type Settings as S } from "../lib/store";
-import { download, enableReminders, exportBackup, exportIcs, importBackup, maybeRemind, notifySupported } from "../lib/tasks";
+import { deleteAllData, download, enableReminders, exportBackup, exportIcs, importBackup, maybeRemind, notifySupported } from "../lib/tasks";
+import { APP_ICONS, FONTS, TEXT_SIZES } from "../lib/appearance";
 import { AiSettings } from "../components/AiSettings";
 import { TimePicker, formatTime } from "../components/TimePicker";
 import claudeSvg from "../assets/ai/anthropic.svg?raw";
 
 const CLAUDE = claudeSvg.replace(/ height="1em"/, ' height="18"').replace(/ width="1em"/, ' width="18"').replace(/<title>.*?<\/title>/, "");
-import { db, type Subject } from "../lib/db";
+import { db, alive, type Subject } from "../lib/db";
 import { addSubject, deleteSubject, updateSubject } from "../lib/repo";
 import { SUBJECT_COLORS } from "../lib/subjects";
 import { detectDevice, type DeviceKind } from "../lib/device";
-import { AppIcon, openShortcuts, toast, useSubjects } from "../components/ui";
+import { AppIcon, Modal, openShortcuts, toast, useSubjects } from "../components/ui";
 
 const DEVICE_ICON: Record<DeviceKind, typeof Laptop> = { phone: Smartphone, tablet: Tablet, laptop: Laptop, desktop: Monitor };
 
@@ -102,6 +103,125 @@ function ThemePicker() {
         </button>
       ))}
     </div>
+  );
+}
+
+function IconPicker() {
+  const { appIcon } = useStore(settings);
+  return (
+    <div className="icon-pick" role="radiogroup" aria-label="App icon">
+      {APP_ICONS.map((x) => (
+        <button key={x.id} role="radio" aria-checked={appIcon === x.id} className={appIcon === x.id ? "on" : ""} onClick={() => setSetting("appIcon", x.id)}>
+          <AppIcon id={x.id} size={52} />
+          <span>{x.name}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function FontPicker() {
+  const { font } = useStore(settings);
+  return (
+    <div className="font-pick" role="radiogroup" aria-label="Typeface">
+      {FONTS.map((f) => (
+        <button
+          key={f.id}
+          role="radio"
+          aria-checked={font === f.id}
+          className={font === f.id ? "on" : ""}
+          onMouseEnter={() => "load" in f && f.load()}
+          onClick={() => setSetting("font", f.id)}
+        >
+          <span className="aa" style={{ fontFamily: f.stack }}>Aa</span>
+          <span className="fname">{f.name}</span>
+          <span className="fsample">{f.sample}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function TextSize() {
+  const { textSize } = useStore(settings);
+  const pct = Math.round((TEXT_SIZES[textSize] ?? 1) * 100);
+  return (
+    <div className="size-ctl">
+      <button className="a-sm" aria-label="Smaller text" onClick={() => setSetting("textSize", Math.max(0, textSize - 1))}>
+        a
+      </button>
+      <input
+        type="range"
+        min={0}
+        max={TEXT_SIZES.length - 1}
+        step={1}
+        value={textSize}
+        aria-label="Text size"
+        aria-valuetext={`${pct}%`}
+        style={{ "--p": `${(textSize / (TEXT_SIZES.length - 1)) * 100}%` } as React.CSSProperties}
+        onChange={(e) => setSetting("textSize", Number(e.target.value))}
+      />
+      <button className="a-lg" aria-label="Larger text" onClick={() => setSetting("textSize", Math.min(TEXT_SIZES.length - 1, textSize + 1))}>
+        A
+      </button>
+      <span className="size-val num">{pct}%</span>
+    </div>
+  );
+}
+
+function DeleteAll() {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const counts = useLiveQuery(
+    async () => ({
+      topics: (await db.topics.toArray()).filter(alive).length,
+      cards: (await db.cards.toArray()).filter(alive).length,
+      notes: (await db.notes.toArray()).filter((n) => alive(n) && n.body.trim()).length,
+    }),
+    [],
+  );
+  return (
+    <>
+      <button className="btn ghost danger" style={{ alignSelf: "flex-start", paddingLeft: 0 }} onClick={() => setOpen(true)}>
+        <Trash2 size={16} /> Delete all my data
+      </button>
+      {open && (
+        <Modal onClose={() => !busy && setOpen(false)} className="sm">
+          <div className="cell-head">
+            <span className="ic danger-ic">
+              <AlertTriangle size={18} />
+            </span>
+            <h3>Delete everything?</h3>
+          </div>
+          <p className="muted" style={{ margin: "10px 0 6px" }}>
+            This permanently erases <strong>{counts?.topics ?? 0} topics</strong>, <strong>{counts?.cards ?? 0} flashcards</strong> and <strong>{counts?.notes ?? 0} daily notes</strong> from this
+            device, your settings and API keys, and the encrypted copy behind a private AI link.
+          </p>
+          <p className="small" style={{ margin: "0 0 18px" }}>
+            <strong>It can't be undone.</strong>{" "}
+            <button className="link-btn" disabled={busy} onClick={async () => download(await exportBackup(), `mneme-backup-${new Date().toISOString().slice(0, 10)}.json`)}>
+              Export a backup first
+            </button>{" "}
+            <span className="muted">if you might want it back.</span>
+          </p>
+          <div className="hstack" style={{ justifyContent: "flex-end" }}>
+            <button className="btn ghost" disabled={busy} onClick={() => setOpen(false)}>
+              Cancel
+            </button>
+            <button
+              className="btn danger-solid"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                await deleteAllData();
+              }}
+            >
+              <Trash2 size={16} /> {busy ? "Deleting…" : "Delete everything"}
+            </button>
+          </div>
+        </Modal>
+      )}
+    </>
   );
 }
 
@@ -226,6 +346,18 @@ export default function Settings() {
         {/* ---------- appearance ---------- */}
         <Cell icon={Palette} title="Appearance" className="half">
           <ThemePicker />
+          <div className="set-row">
+            <span className="set-lab">App icon</span>
+            <IconPicker />
+          </div>
+          <div className="set-row">
+            <span className="set-lab">Typeface</span>
+            <FontPicker />
+          </div>
+          <div className="set-row inline">
+            <span className="set-lab">Text size</span>
+            <TextSize />
+          </div>
           <div className="between" style={{ marginTop: 6 }}>
             <span style={{ fontWeight: 650, fontSize: 15 }}>Clock</span>
             <div className="seg">
@@ -320,7 +452,7 @@ export default function Settings() {
         </Cell>
 
         {/* ---------- data ---------- */}
-        <Cell icon={Database} title="Your data" help="A backup file you can keep anywhere. Importing merges with what's already here.">
+        <Cell icon={Database} title="Your data" help="Everything lives on this device. Export a backup file to keep anywhere; importing merges with what's already here.">
           <div className="hstack">
             <button className="btn" onClick={async () => download(await exportBackup(), `mneme-backup-${new Date().toISOString().slice(0, 10)}.json`)}>
               <Download size={16} /> Export backup
@@ -345,6 +477,7 @@ export default function Settings() {
               }}
             />
           </div>
+          <DeleteAll />
         </Cell>
       </div>
 
@@ -359,12 +492,15 @@ const CREDITS: [string, string, string][] = [
   ["Dexie", "Offline database", "https://dexie.org"],
   ["ts-fsrs", "Flashcard scheduling", "https://github.com/open-spaced-repetition/ts-fsrs"],
   ["WebLLM", "On-device AI runtime", "https://github.com/mlc-ai/web-llm"],
-  ["Qwen and Gemma", "Open models for on-device AI", "https://huggingface.co/mlc-ai"],
+  ["Qwen", "Open model for on-device AI", "https://huggingface.co/mlc-ai"],
   ["Workbox", "Offline support", "https://developer.chrome.com/docs/workbox"],
   ["Lucide", "Interface icons", "https://lucide.dev"],
   ["Lobe Icons", "AI provider logos", "https://github.com/lobehub/lobe-icons"],
   ["Radix Colors", "Colour scales", "https://www.radix-ui.com/colors"],
   ["Arimo", "Typeface, via Fontsource", "https://fontsource.org/fonts/arimo"],
+  ["Source Serif 4", "Serif typeface", "https://fontsource.org/fonts/source-serif-4"],
+  ["Nunito", "Rounded typeface", "https://fontsource.org/fonts/nunito"],
+  ["JetBrains Mono", "Mono typeface", "https://fontsource.org/fonts/jetbrains-mono"],
 ];
 
 const SOCIAL = [
@@ -428,17 +564,19 @@ function About() {
               <div className="muted">Designed and built Mneme</div>
             </div>
           </div>
-          <div className="social">
+          <div className="social-bento">
             {SOCIAL.map((x) => (
-              <a key={x.name} href={x.href} target="_blank" rel="noreferrer" aria-label={`${x.name} ${x.handle}`}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                  <path d={x.path} />
-                </svg>
-                <span className="s-text">
-                  <span>{x.name}</span>
-                  <small>{x.handle}</small>
+              <a key={x.name} href={x.href} target="_blank" rel="noreferrer" aria-label={`${x.name} ${x.handle}`} className={`sb sb-${x.name.toLowerCase()}`}>
+                <span className="sb-top">
+                  <span className="sb-logo">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                      <path d={x.path} />
+                    </svg>
+                  </span>
+                  <ArrowUpRight size={16} className="sb-arrow" />
                 </span>
-                <ArrowUpRight size={15} className="s-arrow" />
+                <span className="sb-name">{x.name}</span>
+                <span className="sb-handle">{x.handle}</span>
               </a>
             ))}
           </div>

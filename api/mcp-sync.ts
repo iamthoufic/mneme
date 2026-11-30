@@ -10,6 +10,8 @@ export const config = { runtime: "edge" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
 export default async function handler(req: Request): Promise<Response> {
+  // GET: can this deployment store private connections? The app asks before creating a link.
+  if (req.method === "GET") return json({ storage: vaultAvailable() });
   if (!vaultAvailable()) return json({ error: "not_configured" }, 503);
   if (req.method !== "POST" && req.method !== "DELETE") return json({ error: "method" }, 405);
 

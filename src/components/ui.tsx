@@ -5,7 +5,8 @@ import { Check as CheckIcon } from "lucide-react";
 import { db, alive, type Subject, type Topic } from "../lib/db";
 import { todayKey, type DayKey } from "../lib/dates";
 import { stages, type StageStatus } from "../lib/schedule";
-import { createStore, useStore } from "../lib/store";
+import { createStore, settings, useStore } from "../lib/store";
+import { iconSrc, type AppIconId } from "../lib/appearance";
 
 // ---------- brand ----------
 /** Mneme mark: two overlapping recall peaks, the second higher. Drawn in currentColor. */
@@ -24,9 +25,10 @@ export function Mark({ size = 26 }: { size?: number }) {
   );
 }
 
-/** The app icon (card stack). Small sizes use the simplified favicon drawing so it stays crisp. */
-export function AppIcon({ size = 26 }: { size?: number }) {
-  return <img className="app-icon" src={size <= 40 ? "/favicon.svg" : "/icon.svg"} width={size} height={size} alt="" draggable={false} />;
+/** The app icon the user picked in Settings → Appearance. */
+export function AppIcon({ size = 26, id }: { size?: number; id?: AppIconId }) {
+  const { appIcon } = useStore(settings);
+  return <img className="app-icon" src={iconSrc(id ?? appIcon, size)} width={size} height={size} alt="" draggable={false} />;
 }
 
 export function Logo({ size = 26 }: { size?: number }) {

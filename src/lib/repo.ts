@@ -125,13 +125,16 @@ const parse = (s: string): FsrsCard => {
   return { ...c, due: new Date(c.due), last_review: c.last_review ? new Date(c.last_review) : undefined };
 };
 
-export async function addCards(topicId: string, pairs: { front: string; back: string; id?: string }[]) {
+export type NewCard = { front: string; back: string; id?: string; options?: string[]; answer?: number; explain?: string };
+
+export async function addCards(topicId: string, pairs: NewCard[]) {
   const now = new Date();
   const cards: Card[] = pairs
     .filter((p) => p.front?.trim() && p.back?.trim())
     .map((p) => {
       const f = createEmptyCard(now);
-      return stamp({ id: p.id ?? uid(), topicId, front: p.front.trim(), back: p.back.trim(), fsrs: serialise(f), due: f.due.getTime() });
+      const mcq = p.options && p.options.length >= 2 && p.answer !== undefined ? { options: p.options, answer: p.answer } : {};
+      return stamp({ id: p.id ?? uid(), topicId, front: p.front.trim(), back: p.back.trim(), ...mcq, ...(p.explain ? { explain: p.explain } : {}), fsrs: serialise(f), due: f.due.getTime() });
     });
   await db.cards.bulkPut(cards);
   return cards;

@@ -15,7 +15,8 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,svg,png,woff2,webmanifest}"],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         // On-device AI runtime is large and only loaded when switched on.
-        globIgnores: ["**/web-llm*.js"],
+        // Non-Latin font subsets still load from the network if a page ever needs them.
+        globIgnores: ["**/web-llm*.js", "**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese,hebrew,math,symbols}-*.woff2"],
       },
       manifest: {
         name: "Mneme — revision planner",

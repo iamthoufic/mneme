@@ -125,3 +125,23 @@ export function download(blob: Blob, name: string) {
 }
 
 export type { Topic, Subject };
+
+/**
+ * Erase everything Mneme keeps for this person: the local database, settings and keys on this
+ * device, and the encrypted copy behind a private AI link. Then start fresh.
+ */
+export async function deleteAllData() {
+  const { turnOffConnector } = await import("./mcp");
+  const { account, signOut } = await import("./sync");
+  await turnOffConnector().catch(() => {});
+  if (account.get().user) await signOut().catch(() => {});
+  db.close();
+  await db.delete();
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith("mneme")) localStorage.removeItem(k);
+    sessionStorage.clear();
+  } catch {
+    /* storage blocked: nothing stored there either */
+  }
+  location.replace("/");
+}

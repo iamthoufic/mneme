@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useSubjects, useToday, useTopics } from "../components/ui";
 import { activityByDay, streak, summary } from "../lib/stats";
 import { addDays, fmtShort, fromKey, MONTH_SHORT } from "../lib/dates";
@@ -234,11 +235,14 @@ export default function Stats() {
           </div>
         </section>
       </div>
-      {tip && (
-        <div className="tip" style={{ left: tip.x, top: tip.y }}>
-          {tip.text}
-        </div>
-      )}
+      {/* in <body>, outside the text-size zoom, so it lines up with what the pointer is on */}
+      {tip &&
+        createPortal(
+          <div className="tip" style={{ left: tip.x, top: tip.y }}>
+            {tip.text}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
