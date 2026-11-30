@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+  <linearGradient id="tileDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2a28"/><stop offset=".55" stop-color="#141413"/><stop offset="1" stop-color="#0b0b0a"/></linearGradient>
+  <linearGradient id="tileSand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7f5ef"/><stop offset=".6" stop-color="#e9e5da"/><stop offset="1" stop-color="#d9d4c6"/></linearGradient>
+  <radialGradient id="glow" cx=".28" cy=".08" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".18" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="rimSand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".2" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#000" stop-opacity=".08"/></linearGradient>
+  <linearGradient id="paper" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#fbfaf6"/><stop offset=".6" stop-color="#f1efe8"/><stop offset="1" stop-color="#e3e0d6"/></linearGradient>
+  <linearGradient id="amber" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c97a0c"/><stop offset=".45" stop-color="#f5b23a"/><stop offset="1" stop-color="#d98a14"/></linearGradient>
+  <linearGradient id="ribbonShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".35" stop-color="#000" stop-opacity="0"/></linearGradient>
+  <filter id="lift" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="22"/><feOffset dy="26"/><feComponentTransfer><feFuncA type="linear" slope=".55"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="liftSoft" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="20"/><feOffset dy="22"/><feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="contact" x="-10%" y="-10%" width="120%" height="130%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="5"/><feComponentTransfer><feFuncA type="linear" slope=".5"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 -.38"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+  <filter id="leatherGrain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="3" seed="3" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.4 -.55"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+  <filter id="blur10"><feGaussianBlur stdDeviation="10"/></filter>
+  <clipPath id="tileClip"><rect width="1024" height="1024" rx="228"/></clipPath>
+  <linearGradient id="kraft1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3a37"/><stop offset="1" stop-color="#1b1b19"/></linearGradient>
+  <linearGradient id="kraft2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34332f"/><stop offset="1" stop-color="#181816"/></linearGradient>
+  <linearGradient id="kraft3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e2d2a"/><stop offset="1" stop-color="#141412"/></linearGradient>
+  <linearGradient id="amberFolder" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6b640"/><stop offset=".3" stop-color="#d98a14"/><stop offset="1" stop-color="#8a560a"/></linearGradient>
+  <linearGradient id="kraftFront" x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stop-color="#36352f"/><stop offset=".5" stop-color="#1e1d1b"/><stop offset="1" stop-color="#0e0e0d"/></linearGradient></defs>
+<g clip-path="url(#tileClip)">
+  <rect width="1024" height="1024" fill="url(#tileSand)"/>
+  <rect width="1024" height="1024" fill="#000" filter="url(#grain)" opacity=".12"/>
+  
+  <g transform="translate(512 512) translate(-300 -350)">
+    <g filter="url(#liftSoft)"><path d="M22 96H10Q24 96 32 54Q38 40 54 40H126Q142 40 148 54Q156 96 170 96H578Q600 96 600 118V660H0V118Q0 96 22 96Z" fill="url(#kraft1)"/></g>
+      <path d="M22 96H10Q24 96 32 54Q38 40 54 40H126Q142 40 148 54Q156 96 170 96H578Q600 96 600 118V660H0V118Q0 96 22 96Z" fill="#fff" filter="url(#grain)" opacity=".18"/>
+      <path d="M22 97.5H10Q24 96 32 54Q38 41.5 54 41.5H126Q142 41.5 148 54Q156 96 170 97.5H578" fill="none" stroke="#fff" stroke-opacity="0.16" stroke-width="3"/>
+    <!-- a sheet tucked in -->
+    <g filter="url(#liftSoft)"><path d="M66 112H534Q552 112 552 130V534Q552 552 534 552H66Q48 552 48 534V130Q48 112 66 112Z" fill="url(#paper)"/></g>
+    <path d="M300 150H508" stroke="#1c1b17" stroke-opacity=".55" stroke-width="12" stroke-linecap="round"/>
+    <g filter="url(#liftSoft)"><path d="M22 166H154Q168 166 176 124Q182 110 198 110H270Q286 110 292 124Q300 166 314 166H578Q600 166 600 188V660H0V188Q0 166 22 166Z" fill="url(#kraft2)"/></g>
+      <path d="M22 166H154Q168 166 176 124Q182 110 198 110H270Q286 110 292 124Q300 166 314 166H578Q600 166 600 188V660H0V188Q0 166 22 166Z" fill="#fff" filter="url(#grain)" opacity=".18"/>
+      <path d="M22 167.5H154Q168 166 176 124Q182 111.5 198 111.5H270Q286 111.5 292 124Q300 166 314 167.5H578" fill="none" stroke="#fff" stroke-opacity="0.19" stroke-width="3"/>
+    <g filter="url(#liftSoft)"><path d="M22 236H298Q312 236 320 194Q326 180 342 180H414Q430 180 436 194Q444 236 458 236H578Q600 236 600 258V660H0V258Q0 236 22 236Z" fill="url(#kraft3)"/></g>
+      <path d="M22 236H298Q312 236 320 194Q326 180 342 180H414Q430 180 436 194Q444 236 458 236H578Q600 236 600 258V660H0V258Q0 236 22 236Z" fill="#fff" filter="url(#grain)" opacity=".18"/>
+      <path d="M22 237.5H298Q312 236 320 194Q326 181.5 342 181.5H414Q430 181.5 436 194Q444 236 458 237.5H578" fill="none" stroke="#fff" stroke-opacity="0.22" stroke-width="3"/>
+    <!-- today's tab in amber -->
+    <g filter="url(#liftSoft)"><path d="M22 306H430Q444 306 452 264Q458 250 474 250H546Q562 250 568 264Q576 306 590 306H578Q600 306 600 328V660H0V328Q0 306 22 306Z" fill="url(#amberFolder)"/></g>
+      <path d="M22 306H430Q444 306 452 264Q458 250 474 250H546Q562 250 568 264Q576 306 590 306H578Q600 306 600 328V660H0V328Q0 306 22 306Z" fill="#fff" filter="url(#grain)" opacity=".18"/>
+      <path d="M22 307.5H430Q444 306 452 264Q458 251.5 474 251.5H546Q562 251.5 568 264Q576 306 590 307.5H578" fill="none" stroke="#fff" stroke-opacity="0.25" stroke-width="3"/>
+    <g filter="url(#lift)"><path d="M0 400Q0 370 30 368L570 338Q600 336 600 366V630Q600 660 570 660H30Q0 660 0 630Z" fill="url(#kraftFront)"/></g>
+    <path d="M0 400Q0 370 30 368L570 338Q600 336 600 366V630Q600 660 570 660H30Q0 660 0 630Z" fill="#fff" filter="url(#grain)" opacity=".16"/>
+    <path d="M30 369.5L570 339.5Q598 338 598.5 366" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="3"/>
+    <g transform="translate(56 548) scale(2.9)" opacity=".92"><clipPath id="mk3"><rect width="32" height="27"/></clipPath><g clip-path="url(#mk3)" fill="none" stroke="#f1efe8" stroke-width="4.2" stroke-linejoin="miter" stroke-miterlimit="10"><path d="M2.5 30 L10.5 11 L18.5 30"/><path d="M12.5 30 L21 5 L29.5 30"/></g></g>
+  </g>
+  <rect x="1.5" y="1.5" width="1021" height="1021" rx="226.5" fill="none" stroke="url(#rimSand)" stroke-width="3"/>
+</g>
+</svg>

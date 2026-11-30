@@ -32,10 +32,8 @@ export function TopicRow({ topic, subject, today, mode }: { topic: Topic; subjec
   const next = nextUpcoming(topic, today);
 
   return (
-    <Link to={`/topic/${topic.id}`} className={`row ${mode === "doneToday" ? "is-done" : ""}`}>
-      {mode === "library" ? (
-        <span className="dot" style={{ background: subject?.color ?? "var(--muted)", width: 12, height: 12 }} />
-      ) : (
+    <Link to={`/topic/${topic.id}`} className={`row ${mode === "doneToday" ? "is-done" : ""} ${mode === "library" ? "no-check" : ""}`}>
+      {mode === "library" ? null : (
         <Check
           on={mode === "doneToday"}
           tone={tone}

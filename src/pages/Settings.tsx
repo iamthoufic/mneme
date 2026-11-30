@@ -16,7 +16,7 @@ import { db, type Subject } from "../lib/db";
 import { addSubject, deleteSubject, updateSubject } from "../lib/repo";
 import { SUBJECT_COLORS } from "../lib/subjects";
 import { detectDevice, type DeviceKind } from "../lib/device";
-import { Mark, openShortcuts, toast, useSubjects } from "../components/ui";
+import { AppIcon, openShortcuts, toast, useSubjects } from "../components/ui";
 
 const DEVICE_ICON: Record<DeviceKind, typeof Laptop> = { phone: Smartphone, tablet: Tablet, laptop: Laptop, desktop: Monitor };
 
@@ -394,9 +394,7 @@ function About() {
       <div className="about-grid">
         <div className="about-card hero">
           <div className="hstack" style={{ gap: 16 }}>
-            <span className="app-tile">
-              <Mark size={28} />
-            </span>
+            <AppIcon size={64} />
             <div>
               <div className="about-title big">Mneme</div>
               <div className="muted">Revision planner for MBBS and NEET-PG</div>

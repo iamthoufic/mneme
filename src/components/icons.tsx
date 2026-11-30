@@ -108,3 +108,25 @@ export const ISidebar = ({ open, ...p }: P & { open?: boolean }) => (
     {open && <path d="M6.5 4.5h2.75v15H6.5a3.25 3.25 0 01-3.25-3.25V7.75A3.25 3.25 0 016.5 4.5z" fill="currentColor" fillOpacity={0.22} stroke="none" />}
   </Base>
 );
+
+export const IClockAlert = (p: P) => (
+  <Base {...p}>
+    <circle cx="12" cy="13" r="7.75" {...T} />
+    <path d="M12 9v4.25l2.75 1.75" />
+    <path d="M4.5 4.75L7 2.75M19.5 4.75L17 2.75" />
+  </Base>
+);
+
+export const ICheckCircle = (p: P) => (
+  <Base {...p}>
+    <circle cx="12" cy="12" r="8.75" {...T} />
+    <path d="M8.25 12.25l2.5 2.5 5-5.25" />
+  </Base>
+);
+
+export const IFlame = (p: P) => (
+  <Base {...p}>
+    <path d="M12 21c-3.9 0-6.75-2.7-6.75-6.3 0-2.6 1.5-4.5 3-6 .3 1.6 1.1 2.7 2.2 3.2-.4-3.4 1.1-6.6 3.8-8.9.2 2.6 1.3 4.4 2.9 5.9 1.4 1.3 2.6 3.1 2.6 5.8C18.75 18.3 15.9 21 12 21z" {...T} />
+    <path d="M12 21c-1.6 0-2.75-1.15-2.75-2.7 0-1.5 1.05-2.45 2.75-4.05 1.7 1.6 2.75 2.55 2.75 4.05 0 1.55-1.15 2.7-2.75 2.7z" />
+  </Base>
+);

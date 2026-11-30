@@ -58,11 +58,11 @@ export function splitTopics(text: string): string[] {
     .filter(Boolean);
 }
 
-export async function addTopics(subjectId: string, titles: string[], studiedOn: DayKey = todayKey()): Promise<Topic[]> {
+export async function addTopics(subjectId: string, titles: string[], studiedOn: DayKey = todayKey(), ids?: string[]): Promise<Topic[]> {
   const now = Date.now();
   const topics: Topic[] = titles
     .filter(Boolean)
-    .map((title, i) => stamp({ id: uid(), subjectId, title, studiedOn, done: {}, note: "", createdAt: now + i }));
+    .map((title, i) => stamp({ id: ids?.[i] ?? uid(), subjectId, title, studiedOn, done: {}, note: "", createdAt: now + i }));
   await db.topics.bulkPut(topics);
   return topics;
 }
@@ -125,13 +125,13 @@ const parse = (s: string): FsrsCard => {
   return { ...c, due: new Date(c.due), last_review: c.last_review ? new Date(c.last_review) : undefined };
 };
 
-export async function addCards(topicId: string, pairs: { front: string; back: string }[]) {
+export async function addCards(topicId: string, pairs: { front: string; back: string; id?: string }[]) {
   const now = new Date();
   const cards: Card[] = pairs
     .filter((p) => p.front?.trim() && p.back?.trim())
     .map((p) => {
       const f = createEmptyCard(now);
-      return stamp({ id: uid(), topicId, front: p.front.trim(), back: p.back.trim(), fsrs: serialise(f), due: f.due.getTime() });
+      return stamp({ id: p.id ?? uid(), topicId, front: p.front.trim(), back: p.back.trim(), fsrs: serialise(f), due: f.due.getTime() });
     });
   await db.cards.bulkPut(cards);
   return cards;

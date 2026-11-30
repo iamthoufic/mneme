@@ -4,6 +4,7 @@ import { settings, setSetting, useStore, type Settings as S } from "../lib/store
 import { hasWebGPU, loadLocal, localProgress, LOCAL_MODELS } from "../lib/ai";
 import { listModels, providerById, PROVIDERS } from "../lib/providers";
 import { toast } from "./ui";
+import { McpSettings } from "./McpSettings";
 
 // Provider logos from Lobe Icons (MIT, github.com/lobehub/lobe-icons). Shown only to identify each service.
 const LOGOS = import.meta.glob("../assets/ai/*.svg", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
@@ -19,6 +20,7 @@ export function AiSettings() {
   const prog = useStore(localProgress);
   const [models, setModels] = useState<Record<string, string[]>>({});
   const [checking, setChecking] = useState(false);
+  const [view, setView] = useState<S["aiProvider"] | "mcp">(s.aiProvider);
   const p = providerById(s.keyProvider);
   const key = s.apiKeys[p.id] ?? "";
   const model = s.apiModels[p.id] ?? "";
@@ -49,15 +51,25 @@ export function AiSettings() {
             ["off", "Off"],
             ["key", "API key"],
             ["local", "On-device"],
-          ] as [S["aiProvider"], string][]
+            ["mcp", "Connect AI app"],
+          ] as [S["aiProvider"] | "mcp", string][]
         ).map(([v, label]) => (
-          <button key={v} className={s.aiProvider === v ? "on" : ""} onClick={() => setSetting("aiProvider", v)}>
+          <button
+            key={v}
+            className={view === v ? "on" : ""}
+            onClick={() => {
+              setView(v);
+              if (v !== "mcp") setSetting("aiProvider", v);
+            }}
+          >
             {label}
           </button>
         ))}
       </div>
 
-      {s.aiProvider === "key" && (
+      {view === "mcp" && <McpSettings />}
+
+      {view === "key" && (
         <div className="stack" style={{ gap: 16 }}>
           <div className="prov-grid" role="radiogroup" aria-label="AI provider">
             {PROVIDERS.map((x) => {
@@ -120,7 +132,7 @@ export function AiSettings() {
         </div>
       )}
 
-      {s.aiProvider === "local" &&
+      {view === "local" &&
         (!hasWebGPU() ? (
           <p className="muted">This browser has no WebGPU, so on-device models can't run. Use recent Chrome or Edge, or an API key.</p>
         ) : (

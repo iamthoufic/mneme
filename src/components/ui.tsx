@@ -24,10 +24,15 @@ export function Mark({ size = 26 }: { size?: number }) {
   );
 }
 
+/** The app icon (card stack). Small sizes use the simplified favicon drawing so it stays crisp. */
+export function AppIcon({ size = 26 }: { size?: number }) {
+  return <img className="app-icon" src={size <= 40 ? "/favicon.svg" : "/icon.svg"} width={size} height={size} alt="" draggable={false} />;
+}
+
 export function Logo({ size = 26 }: { size?: number }) {
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 10, color: "var(--text)" }}>
-      <Mark size={size} />
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 9, color: "var(--text)" }}>
+      <AppIcon size={Math.round(size * 1.2)} />
       <span style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: size * 0.98, letterSpacing: "-0.05em", lineHeight: 1 }}>
         mneme
       </span>
@@ -161,6 +166,35 @@ export function Toaster() {
       )}
       <i className="t-timer" style={{ animationDuration: `${t.ms}ms` }} />
     </div>
+  );
+}
+
+// ---------- floating tooltip for [data-tip] (never clipped by overflow) ----------
+export function Tooltips() {
+  const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
+  useEffect(() => {
+    const over = (e: MouseEvent) => {
+      const el = (e.target as HTMLElement).closest?.("[data-tip]") as HTMLElement | null;
+      if (!el || !el.dataset.tip) return setTip(null);
+      const r = el.getBoundingClientRect();
+      setTip({ text: el.dataset.tip, x: r.right + 12, y: r.top + r.height / 2 });
+    };
+    const hide = () => setTip(null);
+    document.addEventListener("mouseover", over);
+    document.addEventListener("scroll", hide, true);
+    document.addEventListener("mousedown", hide);
+    return () => {
+      document.removeEventListener("mouseover", over);
+      document.removeEventListener("scroll", hide, true);
+      document.removeEventListener("mousedown", hide);
+    };
+  }, []);
+  if (!tip) return null;
+  return createPortal(
+    <div className="ftip" style={{ left: tip.x, top: tip.y }} role="tooltip">
+      {tip.text}
+    </div>,
+    document.body,
   );
 }
 

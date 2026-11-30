@@ -1,3 +1,4 @@
+import { ICalendar, ICheckCircle, IClockAlert, IFlame } from "../components/icons";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -81,10 +82,10 @@ export default function Today() {
       </div>
 
       <div className="qstats mt">
-        <Q tone="overdue" n={v.overdue.length} label="Overdue" sub={v.missedSteps ? `${v.missedSteps} ${v.missedSteps === 1 ? "step" : "steps"} missed` : "nothing missed"} />
-        <Q tone="today" n={v.dueToday.length} label="Due today" sub={v.dueToday.length ? "topics to revise" : "all clear"} />
-        <Q tone="done" n={v.doneToday.length} label="Revised" sub={v.doneStagesToday ? `${v.doneStagesToday} ${v.doneStagesToday === 1 ? "step" : "steps"} ticked today` : "none yet today"} />
-        <Q n={v.streak} label={v.streak === 1 ? "Day streak" : "Day streak"} sub={v.streak ? "keep it going" : "start today"} />
+        <Q icon={IClockAlert} tone="overdue" n={v.overdue.length} label="Overdue" sub={v.missedSteps ? `${v.missedSteps} ${v.missedSteps === 1 ? "step" : "steps"} missed` : "nothing missed"} />
+        <Q icon={ICalendar} tone="today" n={v.dueToday.length} label="Due today" sub={v.dueToday.length ? "topics to revise" : "all clear"} />
+        <Q icon={ICheckCircle} tone="done" n={v.doneToday.length} label="Revised" sub={v.doneStagesToday ? `${v.doneStagesToday} ${v.doneStagesToday === 1 ? "step" : "steps"} ticked today` : "none yet today"} />
+        <Q icon={IFlame} tone="streak" n={v.streak} label={v.streak === 1 ? "Day streak" : "Day streak"} sub={v.streak ? "keep it going" : "start today"} />
       </div>
 
       <div className="grid-2 today-body fill-body">
@@ -195,7 +196,7 @@ export default function Today() {
   );
 }
 
-function Q({ n, label, sub, tone }: { n: number; label: string; sub: string; tone?: string }) {
+function Q({ n, label, sub, tone, icon: Icon }: { n: number; label: string; sub: string; tone?: string; icon: (p: { size?: number }) => React.ReactNode }) {
   return (
     <div className={`q ${tone ?? ""}`}>
       <span className="q-num">{n}</span>
@@ -204,6 +205,9 @@ function Q({ n, label, sub, tone }: { n: number; label: string; sub: string; ton
           {label}
         </span>
         <span className="q-sub">{sub}</span>
+      </span>
+      <span className="q-ic" aria-hidden>
+        <Icon size={20} />
       </span>
     </div>
   );

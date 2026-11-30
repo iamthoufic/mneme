@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import { IAdd, ICalendar, ICards, IKeys, IMore, INotes, IProgress, ISearch, ISettings, ISidebar, IToday, ITopics } from "./components/icons";
 import { Composer } from "./components/Composer";
 import { AiGate } from "./components/AiGate";
-import { Keys, Logo, Modal, Toaster, openPalette, openQuickAdd, openShortcuts, ui, useSubjects, useToday, useTopics } from "./components/ui";
+import { Keys, Logo, Modal, Tooltips, Toaster, openPalette, openQuickAdd, openShortcuts, ui, useSubjects, useToday, useTopics } from "./components/ui";
 import { useStore, settings, setSetting } from "./lib/store";
 
 const toggleSidebar = () => setSetting("sidebarCollapsed", !settings.get().sidebarCollapsed);
@@ -403,6 +403,7 @@ export default function App() {
       <LaunchActions />
       <Shortcuts />
       <Toaster />
+      <Tooltips />
     </BrowserRouter>
   );
 }

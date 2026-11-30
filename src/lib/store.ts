@@ -36,6 +36,9 @@ export interface Settings {
   dismissedIntro?: boolean;
   sidebarCollapsed?: boolean;
   timeFormat: "12" | "24";
+  mcpToken?: string;
+  mcpLastSync?: number;
+  mcpApplied?: string[];
 }
 
 const DEFAULTS: Settings = {

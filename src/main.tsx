@@ -6,6 +6,7 @@ import App from "./App";
 import { ensureDefaultSubjects } from "./lib/repo";
 import { initAccount } from "./lib/sync";
 import { maybeRemind } from "./lib/tasks";
+import { startConnectorSync } from "./lib/mcp";
 
 // Ask the browser not to evict our IndexedDB under storage pressure.
 navigator.storage?.persist?.().catch(() => {});
@@ -19,9 +20,29 @@ ensureDefaultSubjects().then(() => {
 });
 
 initAccount();
+startConnectorSync();
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
-  import("virtual:pwa-register").then(({ registerSW }) => registerSW({ immediate: true }));
+  import("virtual:pwa-register").then(({ registerSW }) =>
+    registerSW({
+      immediate: true,
+      // A tab left open for days would otherwise keep showing the old build.
+      onRegisteredSW(_url, reg) {
+        if (!reg) return;
+        const check = () => reg.update().catch(() => {});
+        setInterval(check, 30 * 60 * 1000);
+        document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && check());
+      },
+    }),
+  );
+  // When a new service worker takes over, load the new version once.
+  let reloaded = false;
+  const hadController = !!navigator.serviceWorker.controller; // first visit: nothing to refresh
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (reloaded || !hadController) return;
+    reloaded = true;
+    location.reload();
+  });
 }
 
 // Foreground reminder: checked on open, on focus, and every few minutes while open.
