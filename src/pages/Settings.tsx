@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
   ArrowUpRight, Download, Upload, LogOut, Bell, CalendarPlus, Trash2, Moon, Sun, Smartphone, Tablet, Laptop, Monitor,
-  Cloud, HardDrive, Palette, Sparkles, Tags, Database, Keyboard, Check, Plus, AlertTriangle,
+  Cloud, HardDrive, Palette, Sparkles, Tags, Database, Keyboard, Check, Plus, AlertTriangle, Share2,
 } from "lucide-react";
 import { account, cloudAvailable, signIn, signOut } from "../lib/sync";
 import { settings, setSetting, useStore, type Settings as S } from "../lib/store";
@@ -16,7 +16,7 @@ const CLAUDE = claudeSvg.replace(/ height="1em"/, ' height="18"').replace(/ widt
 import { db, alive, type Subject } from "../lib/db";
 import { addSubject, deleteSubject, updateSubject } from "../lib/repo";
 import { SUBJECT_COLORS } from "../lib/subjects";
-import { detectDevice, type DeviceKind } from "../lib/device";
+import { altKey, detectDevice, modKey, type DeviceKind } from "../lib/device";
 import { AppIcon, Modal, openShortcuts, toast, useSubjects } from "../components/ui";
 
 const DEVICE_ICON: Record<DeviceKind, typeof Laptop> = { phone: Smartphone, tablet: Tablet, laptop: Laptop, desktop: Monitor };
@@ -150,17 +150,23 @@ function TextSize() {
       <button className="a-sm" aria-label="Smaller text" onClick={() => setSetting("textSize", Math.max(0, textSize - 1))}>
         a
       </button>
-      <input
-        type="range"
-        min={0}
-        max={TEXT_SIZES.length - 1}
-        step={1}
-        value={textSize}
-        aria-label="Text size"
-        aria-valuetext={`${pct}%`}
-        style={{ "--p": `${(textSize / (TEXT_SIZES.length - 1)) * 100}%` } as React.CSSProperties}
-        onChange={(e) => setSetting("textSize", Number(e.target.value))}
-      />
+      {/* one dot per step on a dotted line; the native range on top gives dragging, arrow keys and screen readers */}
+      <div className="size-track" style={{ "--p": `${(textSize / (TEXT_SIZES.length - 1)) * 100}%` } as React.CSSProperties}>
+        <span className="size-fill" />
+        {TEXT_SIZES.map((_, i) => (
+          <span key={i} className={`size-dot ${i <= textSize ? "on" : ""} ${i === textSize ? "cur" : ""}`} style={{ left: `${(i / (TEXT_SIZES.length - 1)) * 100}%` }} />
+        ))}
+        <input
+          type="range"
+          min={0}
+          max={TEXT_SIZES.length - 1}
+          step={1}
+          value={textSize}
+          aria-label="Text size"
+          aria-valuetext={`${pct}%`}
+          onChange={(e) => setSetting("textSize", Number(e.target.value))}
+        />
+      </div>
       <button className="a-lg" aria-label="Larger text" onClick={() => setSetting("textSize", Math.min(TEXT_SIZES.length - 1, textSize + 1))}>
         A
       </button>
@@ -285,6 +291,40 @@ export default function Settings() {
       <h1 className="display">Settings</h1>
 
       <div className="bento mt">
+        {/* ---------- appearance ---------- */}
+        <Cell icon={Palette} title="Appearance">
+          <div className="appear-grid">
+            <div className="set-row">
+              <span className="set-lab">Theme</span>
+              <ThemePicker />
+            </div>
+            <div className="set-row">
+              <span className="set-lab">App icon</span>
+              <IconPicker />
+            </div>
+            <div className="set-row">
+              <span className="set-lab">Typeface</span>
+              <FontPicker />
+            </div>
+            <div className="set-col">
+              <div className="set-row">
+                <span className="set-lab">Text size</span>
+                <TextSize />
+              </div>
+              <div className="set-row">
+                <span className="set-lab">Clock</span>
+            <div className="seg">
+              {(["12", "24"] as const).map((f) => (
+                <button key={f} className={s.timeFormat === f ? "on" : ""} onClick={() => setSetting("timeFormat", f)}>
+                  {f === "12" ? "12-hour · 7:30 PM" : "24-hour · 19:30"}
+                </button>
+              ))}
+            </div>
+              </div>
+            </div>
+          </div>
+        </Cell>
+
         {/* ---------- account ---------- */}
         <Cell icon={acc.user ? Cloud : HardDrive} title="Account & sync" className="half">
           {acc.user ? (
@@ -343,33 +383,6 @@ export default function Settings() {
           )}
         </Cell>
 
-        {/* ---------- appearance ---------- */}
-        <Cell icon={Palette} title="Appearance" className="half">
-          <ThemePicker />
-          <div className="set-row">
-            <span className="set-lab">App icon</span>
-            <IconPicker />
-          </div>
-          <div className="set-row">
-            <span className="set-lab">Typeface</span>
-            <FontPicker />
-          </div>
-          <div className="set-row inline">
-            <span className="set-lab">Text size</span>
-            <TextSize />
-          </div>
-          <div className="between" style={{ marginTop: 6 }}>
-            <span style={{ fontWeight: 650, fontSize: 15 }}>Clock</span>
-            <div className="seg">
-              {(["12", "24"] as const).map((f) => (
-                <button key={f} className={s.timeFormat === f ? "on" : ""} onClick={() => setSetting("timeFormat", f)}>
-                  {f === "12" ? "12-hour · 7:30 PM" : "24-hour · 19:30"}
-                </button>
-              ))}
-            </div>
-          </div>
-        </Cell>
-
         {/* ---------- reminders ---------- */}
         <Cell icon={Bell} title="Daily reminder" help={`A nudge at ${formatTime(s.reminderTime, s.timeFormat)} when revisions are due. On Android, install Mneme to the home screen for the most reliable reminders.`} className="half">
           {!notifySupported() ? (
@@ -396,15 +409,6 @@ export default function Settings() {
           <button className="btn ghost" style={{ alignSelf: "flex-start", paddingLeft: 0 }} onClick={async () => download(await exportIcs(), "mneme-revisions.ics")}>
             <CalendarPlus size={16} /> Add revisions to Google Calendar (.ics)
           </button>
-        </Cell>
-
-        {/* ---------- shortcuts ---------- */}
-        <Cell icon={Keyboard} title="Shortcuts" help="Press ? anywhere to see them. N adds topics, Alt + 1–7 jumps between pages, Ctrl + B hides the sidebar." className="half">
-          <div>
-            <button className="btn" onClick={openShortcuts}>
-              <Keyboard size={16} /> Show all shortcuts
-            </button>
-          </div>
         </Cell>
 
         {/* ---------- AI ---------- */}
@@ -451,8 +455,36 @@ export default function Settings() {
           </form>
         </Cell>
 
+        {/* ---------- shortcuts ---------- */}
+        <Cell icon={Keyboard} title="Shortcuts" help="Press ? anywhere to see them all." className="half">
+          <div className="key-list">
+            {(
+              [
+                [["N"], "Add topics"],
+                [[modKey(), "K"], "Search"],
+                [[altKey(), "1–7"], "Jump to a page"],
+                [[modKey(), "B"], "Hide the sidebar"],
+              ] as [string[], string][]
+            ).map(([keys, what]) => (
+              <div key={what}>
+                <span className="keys">
+                  {keys.map((k) => (
+                    <kbd key={k}>{k}</kbd>
+                  ))}
+                </span>
+                <span>{what}</span>
+              </div>
+            ))}
+          </div>
+          <div>
+            <button className="btn" onClick={openShortcuts}>
+              <Keyboard size={16} /> Show all shortcuts
+            </button>
+          </div>
+        </Cell>
+
         {/* ---------- data ---------- */}
-        <Cell icon={Database} title="Your data" help="Everything lives on this device. Export a backup file to keep anywhere; importing merges with what's already here.">
+        <Cell icon={Database} title="Your data" className="half" help="Everything lives on this device. Export a backup file to keep anywhere; importing merges with what's already here.">
           <div className="hstack">
             <button className="btn" onClick={async () => download(await exportBackup(), `mneme-backup-${new Date().toISOString().slice(0, 10)}.json`)}>
               <Download size={16} /> Export backup
@@ -537,8 +569,20 @@ function About() {
             </div>
           </div>
           <p>
-            Study a topic once and Mneme brings it back on day 0, 1, 3, 7, 14, 30 and 60. Miss a day and it waits as overdue; the later dates never move.
+            Study a topic once and Mneme brings it back on <strong>day 0, 1, 3, 7, 14, 30 and 60</strong>. Miss a day and it waits as overdue; the later dates never move.
           </p>
+          <ul className="about-points">
+            <li>
+              <strong>One line per topic.</strong> Type what you studied, tag the subject with #, and the whole revision ladder is planned.
+            </li>
+            <li>
+              <strong>Flashcards and MCQs.</strong> Write your own, or let AI draft NEET-PG style questions from your notes: on this device, with your own key, or from ChatGPT and Claude.
+            </li>
+            <li>
+              <strong>Yours alone.</strong> Everything stays on your device and works offline. Install it to your home screen like an app.
+            </li>
+          </ul>
+          <p className="about-name">Named after Mneme, the Greek muse of memory.</p>
           <div className="facts">
             <div>
               <strong>Free</strong>
@@ -579,6 +623,29 @@ function About() {
                 <span className="sb-handle">{x.handle}</span>
               </a>
             ))}
+          </div>
+          <div className="share-row">
+            <span>
+              <strong>Share Mneme with your batch</strong>
+              <small>Free for every MBBS and NEET-PG student</small>
+            </span>
+            <button
+              className="btn sm"
+              onClick={async () => {
+                const url = "https://mneme-notes.vercel.app";
+                try {
+                  if (navigator.share) await navigator.share({ title: "Mneme", text: "Revision planner for MBBS and NEET-PG", url });
+                  else {
+                    await navigator.clipboard.writeText(url);
+                    toast("Link copied");
+                  }
+                } catch {
+                  /* share sheet closed */
+                }
+              }}
+            >
+              <Share2 size={14} /> Share
+            </button>
           </div>
           <div className="built-with">
             <span className="claude-tile" aria-hidden dangerouslySetInnerHTML={{ __html: CLAUDE }} />

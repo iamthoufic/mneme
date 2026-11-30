@@ -6,13 +6,11 @@ export const APP_ICONS = [
   { id: "sunrise", name: "Sunrise" },
   { id: "kiln", name: "Kiln" },
   { id: "dune", name: "Dune" },
-  { id: "classic", name: "Classic" },
 ] as const;
 export type AppIconId = (typeof APP_ICONS)[number]["id"];
 
 /** Image for an icon at a display size (CSS px). */
 export function iconSrc(id: AppIconId, size: number) {
-  if (id === "classic") return size <= 40 ? "/favicon.svg" : "/icon.svg";
   const px = size * 2 <= 64 ? 64 : size * 2 <= 96 ? 96 : 192;
   return `/icons/${id}-${px}.png`;
 }
@@ -39,9 +37,9 @@ export function applyAppearance() {
   root.style.setProperty("--font-display", font.stack);
   root.dataset.font = font.id;
 
+  // Only page content grows (CSS: .page { zoom: var(--text-scale) }); the sidebar, top bar and tab bar stay put.
   const scale = TEXT_SIZES[s.textSize] ?? 1;
   root.style.setProperty("--text-scale", String(scale));
-  (document.getElementById("root") as HTMLElement | null)?.style.setProperty("zoom", scale === 1 ? "" : String(scale));
 
   const icon = s.appIcon;
   const set = (sel: string, href: string, type?: string) => {
@@ -51,7 +49,7 @@ export function applyAppearance() {
       if (type) el.type = type;
     }
   };
-  set('link[rel="icon"]', iconSrc(icon, 32), icon === "classic" ? "image/svg+xml" : "image/png");
+  set('link[rel="icon"]', iconSrc(icon, 32), "image/png");
   set('link[rel="apple-touch-icon"]', `/icons/${icon}-180.png`);
 }
 

@@ -39,7 +39,7 @@ export interface Settings {
   mcpToken?: string;
   mcpLastSync?: number;
   mcpApplied?: string[];
-  appIcon: "ember" | "sunrise" | "kiln" | "dune" | "classic";
+  appIcon: "ember" | "sunrise" | "kiln" | "dune";
   font: "sans" | "serif" | "rounded" | "mono";
   /** index into TEXT_SIZES (appearance.ts); 2 = 100% */
   textSize: number;
@@ -82,6 +82,7 @@ function load(): Settings {
     }
     // older builds offered smaller models; move everyone to the current default
     if (typeof raw.localModel === "string" && !raw.localModel.startsWith("Qwen3.5")) delete raw.localModel;
+    if (!["ember", "sunrise", "kiln", "dune"].includes(raw.appIcon)) delete raw.appIcon;
     delete raw.geminiKey;
     delete raw.geminiModel;
     return { ...DEFAULTS, ...raw };
