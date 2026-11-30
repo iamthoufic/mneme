@@ -1697,3 +1697,21 @@ pre.config { margin: 0; font-family: ui-monospace, "SF Mono", Menlo, Consolas, m
 /* two About cards side by side only when each has room; otherwise stacked */
 @media (max-width: 1180px) { .about-grid { grid-template-columns: minmax(0, 1fr); } }
 .social-bento .sb { max-height: 168px; }
+
+/* ===== round 8 ===== */
+
+/* empty states: only the heading is a block; bold words inside a sentence stay inline */
+.empty strong { display: inline; font-size: inherit; margin: 0; }
+.empty > strong:first-child { display: block; font-size: 18px; margin-bottom: 4px; }
+.empty-hero { padding: clamp(24px, 4vw, 36px); }
+.empty-title { font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; color: var(--text); margin: 0; }
+.empty-text { font-size: 16px; line-height: 1.65; color: var(--text-2); margin: 10px 0 22px; max-width: 56ch; }
+.chip-inline { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 8px; background: var(--raised); border: 1px solid var(--line-strong); color: var(--text); font-weight: 700; font-size: 14.5px; line-height: 1.6; vertical-align: 1px; white-space: nowrap; }
+
+/* social boxes: larger logos that fill the top of each box */
+.social-bento .sb { padding: 16px; }
+.social-bento .sb-logo { width: 56px; height: 56px; border-radius: 16px; }
+.social-bento .sb-top { align-items: flex-start; }
+.social-bento .sb-arrow { margin-top: 2px; }
+.social-bento .sb-name { margin-top: 16px; }
+@media (max-width: 520px) { .social-bento .sb-logo { width: 46px; height: 46px; border-radius: 13px; } .social-bento .sb-logo svg { transform: scale(0.84); } }

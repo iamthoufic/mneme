@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Check as CheckIcon, X } from "lucide-react";
+import { Check as CheckIcon, Sparkles, X } from "lucide-react";
 import { db, alive, type Card } from "../lib/db";
 import { GRADES, gradeCard, previewIntervals, Rating } from "../lib/repo";
 import { CardPreview } from "../components/StudyKit";
@@ -112,16 +112,27 @@ export default function Review() {
 
       {!card ? (
         <>
-          <div className="empty mt">
-            <strong>{queue.length ? "Session done." : total ? "Nothing due right now." : "No flashcards yet."}</strong>
-            {total ? (
-              "Each card comes back just before you would forget it."
-            ) : (
-              <span>
-                Open a topic and tap <strong>AI study</strong> to make flashcards or MCQs, or add your own.
-              </span>
-            )}
-            <div className="mt">
+          <div className="empty empty-hero mt">
+            <h2 className="empty-title">{queue.length ? "Session done" : total ? "Nothing due right now" : "No flashcards yet"}</h2>
+            <p className="empty-text">
+              {total ? (
+                <>Each card comes back just before you would forget it. Check in again later.</>
+              ) : (
+                <>
+                  Open any topic and tap{" "}
+                  <span className="chip-inline">
+                    <Sparkles size={14} /> AI study
+                  </span>{" "}
+                  to make flashcards or MCQs from your notes, or write your own.
+                </>
+              )}
+            </p>
+            <div className="hstack">
+              {!total && (
+                <Link to="/topics" className="btn primary">
+                  Open topics
+                </Link>
+              )}
               <Link to="/" className="btn">
                 Back to today
               </Link>
