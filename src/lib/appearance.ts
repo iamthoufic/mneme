@@ -24,8 +24,8 @@ export const FONTS = [
 ] as const;
 export type FontId = (typeof FONTS)[number]["id"];
 
-/** Text size steps for the aA slider, as a page zoom. */
-export const TEXT_SIZES = [0.9, 0.95, 1, 1.08, 1.16, 1.25] as const;
+/** Text size steps for the aA slider, as a page zoom: the standard browser zoom presets. */
+export const TEXT_SIZES = [0.8, 0.9, 1, 1.1, 1.25, 1.5] as const;
 
 export function applyAppearance() {
   const s = settings.get();
