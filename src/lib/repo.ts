@@ -1,7 +1,7 @@
 // Every local write goes through here so it is stamped for sync.
 import { createEmptyCard, fsrs, Rating, type Card as FsrsCard, type Grade } from "ts-fsrs";
 import { db, uid, alive, type Card, type Subject, type Topic, type DailyNote } from "./db";
-import { DEFAULT_SUBJECTS, SUBJECT_COLORS } from "./subjects";
+import { DEFAULT_SUBJECTS, SUBJECT_COLORS, LEGACY_SUBJECT_COLORS } from "./subjects";
 import { addDays, todayKey, type DayKey } from "./dates";
 import { INTERVALS, pending } from "./schedule";
 
@@ -9,7 +9,15 @@ const stamp = <T extends object>(r: T) => ({ ...r, updatedAt: Date.now(), dirty:
 
 // ---------- subjects ----------
 export async function ensureDefaultSubjects() {
-  if ((await db.subjects.count()) > 0) return;
+  if ((await db.subjects.count()) > 0) {
+    // move subjects still on an old preset colour to the refreshed palette
+    const stale = (await db.subjects.toArray()).filter((s) => LEGACY_SUBJECT_COLORS.includes(s.color.toLowerCase()));
+    if (stale.length)
+      await db.subjects.bulkPut(
+        stale.map((s) => stamp({ ...s, color: SUBJECT_COLORS[LEGACY_SUBJECT_COLORS.indexOf(s.color.toLowerCase())] })),
+      );
+    return;
+  }
   await db.subjects.bulkPut(
     DEFAULT_SUBJECTS.map((s, i) =>
       stamp({

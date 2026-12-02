@@ -21,8 +21,18 @@ export const DEFAULT_SUBJECTS: { name: string; short: string }[] = [
   { name: "Radiology", short: "Radio" },
 ];
 
-// Distinguishable hues that read on both dark and light backgrounds.
+// Soft, evenly weighted hues that read on both dark and light backgrounds.
+// Neighbouring entries differ in hue so default subjects stay distinguishable.
 export const SUBJECT_COLORS = [
+  "#e5605c", "#ea8a4f", "#d8a84a", "#5aae7a", "#3fa9a0",
+  "#4c8ddb", "#7474dc", "#a066c9", "#d9679f", "#8a93a3",
+  "#a8927f", "#5672d6", "#55b59a", "#e0647e", "#9cb556",
+  "#cc7348", "#45a3c8", "#8f9a5c", "#bf8b4a",
+];
+
+// The previous palette, index-aligned with SUBJECT_COLORS, so subjects still on an
+// old preset move to its new counterpart while custom picks are left alone.
+export const LEGACY_SUBJECT_COLORS = [
   "#e5484d", "#f76b15", "#e2a336", "#46a758", "#12a594",
   "#0d74ce", "#6e6ade", "#ab4aba", "#d6409f", "#8e8c99",
   "#a18072", "#3e63dd", "#29a383", "#e54666", "#99b83a",

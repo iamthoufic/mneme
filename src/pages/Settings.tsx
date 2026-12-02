@@ -258,7 +258,7 @@ function SwatchPicker({ subject }: { subject: Subject }) {
                 }}
               />
             ))}
-            <label className="swatch" style={{ background: "conic-gradient(red, yellow, lime, cyan, blue, magenta, red)", cursor: "pointer", position: "relative" }} title="Custom colour">
+            <label className="swatch" style={{ background: "conic-gradient(#e5605c, #d8a84a, #5aae7a, #45a3c8, #7474dc, #d9679f, #e5605c)", cursor: "pointer", position: "relative" }} title="Custom colour">
               <input
                 type="color"
                 value={subject.color}
