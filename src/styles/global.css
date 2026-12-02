@@ -1706,11 +1706,12 @@ pre.config { margin: 0; font-family: ui-monospace, "SF Mono", Menlo, Consolas, m
 .empty-text { font-size: 16px; line-height: 1.65; color: var(--text-2); margin: 10px 0 22px; max-width: 56ch; }
 .chip-inline { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 8px; background: var(--raised); border: 1px solid var(--line-strong); color: var(--text); font-weight: 700; font-size: 14.5px; line-height: 1.6; vertical-align: 1px; white-space: nowrap; }
 
-/* social boxes: the logo tile spans the full width of the box top */
-.social-bento .sb { padding: 12px; max-height: none; }
+/* social boxes: a square logo tile on top, name and handle right under it; the box fits its content */
+.about-grid > .about-card:not(.hero) .social-bento { flex: none; align-content: start; }
+.social-bento .sb { padding: 10px 10px 14px; min-height: 0; max-height: none; gap: 2px; }
 .social-bento .sb-top { display: block; margin-bottom: 0; }
-.social-bento .sb-logo { width: 100%; height: 84px; border-radius: 12px; transition: background 0.18s; }
+.social-bento .sb-logo { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; transition: background 0.18s; }
 .social-bento .sb:hover .sb-logo { background: var(--hover); }
-.social-bento .sb-name { margin-top: 12px; padding: 0 4px; }
-.social-bento .sb-handle { padding: 0 4px; }
-@media (max-width: 520px) { .social-bento .sb { padding: 10px; } .social-bento .sb-logo { height: 64px; border-radius: 10px; } .social-bento .sb-logo svg { transform: scale(0.8); } }
+.social-bento .sb-name { margin-top: 12px; padding: 0 4px; line-height: 1.25; }
+.social-bento .sb-handle { padding: 0 4px; line-height: 1.3; }
+@media (max-width: 520px) { .social-bento .sb { min-height: 0; padding: 8px 8px 12px; } .social-bento .sb-logo { border-radius: 10px; } .social-bento .sb-logo svg { transform: none; } .social-bento .sb-name { margin-top: 10px; font-size: 14px; } }
