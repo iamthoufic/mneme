@@ -616,7 +616,7 @@ function About() {
               <a key={x.name} href={x.href} target="_blank" rel="noreferrer" aria-label={`${x.name} ${x.handle}`} className={`sb sb-${x.name.toLowerCase()}`}>
                 <span className="sb-top">
                   <span className="sb-logo">
-                    <svg style={{ width: `min(${x.size * 1.15}%, ${x.size * 1.5}px)`, height: "auto" }} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                    <svg style={{ width: `min(${x.size * 0.92}%, ${x.size * 1.25}px)`, height: "auto" }} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
                       <path d={x.path} />
                     </svg>
                   </span>
