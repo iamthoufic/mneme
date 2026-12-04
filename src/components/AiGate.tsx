@@ -3,6 +3,7 @@ import { KeyRound, Cpu, Sparkles } from "lucide-react";
 import { aiState, loadLocal, localProgress, LOCAL_MODELS, type AiState } from "../lib/ai";
 import { createStore, settings, useStore } from "../lib/store";
 import { Modal, toast } from "./ui";
+import { isNative } from "../lib/native";
 
 const gate = createStore<AiState | null>(null);
 
@@ -41,7 +42,7 @@ export function AiGate() {
       <p className="muted" style={{ margin: "10px 0 18px" }}>
         {state === "off" && "AI drafts flashcards and high-yield points for you. Paste a key from Gemini, OpenAI, Claude, Grok, DeepSeek and others, or run a small model on this device."}
         {state === "needs-key" && "Pick a provider in Settings and paste its key. Gemini, Groq, Mistral and OpenRouter have free tiers. The key stays on this device."}
-        {state === "no-webgpu" && "This browser has no WebGPU. Use recent Chrome or Edge, or switch to an API key."}
+        {state === "no-webgpu" && (isNative ? "On-device models don't run in the Android app yet. Switch to an API key or Connect AI app." : "This browser has no WebGPU. Use recent Chrome or Edge, or switch to an API key.")}
         {state === "needs-download" && `${model.label} is ${model.size}. It downloads once, then works offline. Use Wi-Fi.`}
       </p>
       {prog && (

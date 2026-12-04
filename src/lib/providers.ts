@@ -1,6 +1,7 @@
 // Bring-your-own-key AI providers. Keys stay in this browser. Calls go straight to the provider;
 // if a provider blocks browser calls (CORS), they go through /api/ai, a pass-through on our Vercel
 // deployment that forwards the request and stores nothing.
+import { SITE } from "./native";
 export type Kind = "gemini" | "openai" | "anthropic";
 
 export interface Provider {
@@ -46,7 +47,7 @@ async function call(p: Provider, key: string, path: string, method: "GET" | "POS
     return await fetch(p.base + path, { method, headers: headers(p, key), body: body ? JSON.stringify(body) : undefined });
   } catch (err) {
     if (!navigator.onLine) throw new Error("You're offline. AI needs a connection (or use the on-device model).");
-    const res = await fetch("/api/ai", {
+    const res = await fetch(`${SITE}/api/ai`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ provider: p.id, path, method, key, body }),

@@ -1,0 +1,27 @@
+{
+  "appId": "com.iamthoufic.mneme",
+  "appName": "Mneme",
+  "webDir": "dist",
+  "backgroundColor": "#0f0f0e",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "force",
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": ["google.com"]
+    },
+    "SplashScreen": {
+      "launchShowDuration": 1500,
+      "launchAutoHide": true,
+      "backgroundColor": "#0f0f0e",
+      "showSpinner": false
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_mneme",
+      "iconColor": "#E8613A"
+    }
+  }
+}

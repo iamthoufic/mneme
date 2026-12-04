@@ -12,6 +12,7 @@ import { account, cloudAvailable } from "./lib/sync";
 import { pending } from "./lib/schedule";
 import { altKey, modKey } from "./lib/device";
 import Today from "./pages/Today";
+import { isNative } from "./lib/native";
 
 const Calendar = lazy(() => import("./pages/Calendar"));
 const Library = lazy(() => import("./pages/Library"));
@@ -318,6 +319,17 @@ function LaunchActions() {
   return null;
 }
 
+/** Android app only: back button, system bars, import links, reminders. */
+function NativeShell() {
+  const nav = useNavigate();
+  useEffect(() => {
+    if (!isNative) return;
+    import("./lib/shell").then(({ startShell }) => startShell((to) => nav(to)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return null;
+}
+
 function Shortcuts() {
   const nav = useNavigate();
   useEffect(() => {
@@ -403,6 +415,7 @@ export default function App() {
       <Overlays />
       <ScrollReset />
       <LaunchActions />
+      <NativeShell />
       <Shortcuts />
       <Toaster />
       <Tooltips />

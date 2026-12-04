@@ -10,3 +10,4 @@ dev-dist
 .claude/
 
 .vercel
+dist-apk

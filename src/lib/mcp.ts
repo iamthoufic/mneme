@@ -2,6 +2,7 @@
 // The connection link holds a random secret created here; it never leaves this device except
 // inside the link the user pastes into their AI app. The app shares a snapshot of study data with
 // the connector and applies the changes an assistant made (each exactly once).
+import { SITE } from "./native";
 import { liveQuery } from "dexie";
 import { db, alive } from "./db";
 import { addCards, addTopics, setStageDone, updateTopic } from "./repo";
@@ -17,7 +18,7 @@ export const mcpStorage = createStore<boolean | null>(null);
 /** Ask the server once whether private links can work here. Never creates anything. */
 export async function probeConnector(): Promise<boolean> {
   try {
-    const res = await fetch("/api/mcp-sync", { method: "GET", headers: { accept: "application/json" } });
+    const res = await fetch(`${SITE}/api/mcp-sync`, { method: "GET", headers: { accept: "application/json" } });
     const json = res.ok && (res.headers.get("content-type") ?? "").includes("json");
     const ok = json && (await res.json()).storage === true;
     mcpStorage.set(ok);
@@ -36,7 +37,7 @@ export async function probeConnector(): Promise<boolean> {
 }
 
 /** Works everywhere, no storage needed: the assistant can create flashcards/MCQs and hand back an import link. */
-export const openConnectorUrl = () => `${location.origin}/api/mcp`;
+export const openConnectorUrl = () => `${SITE}/api/mcp`;
 
 const b64u = (u: Uint8Array) => btoa(String.fromCharCode(...u)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
@@ -44,7 +45,7 @@ export function newToken() {
   return `mn_${b64u(crypto.getRandomValues(new Uint8Array(32)))}`;
 }
 
-export const connectorUrl = (token: string) => `${location.origin}/api/mcp?token=${token}`;
+export const connectorUrl = (token: string) => `${SITE}/api/mcp?token=${token}`;
 
 async function snapshot(): Promise<Snapshot> {
   const [subjects, topics, cards] = await Promise.all([db.subjects.toArray(), db.topics.toArray(), db.cards.toArray()]);
@@ -95,7 +96,7 @@ export async function syncConnector(tokenOverride?: string): Promise<void> {
     let applied = 0;
     for (let round = 0; round < 3; round++) {
       const ack = settings.get().mcpApplied ?? [];
-      const res = await fetch("/api/mcp-sync", {
+      const res = await fetch(`${SITE}/api/mcp-sync`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ token, snapshot: await snapshot(), ack }),
@@ -127,7 +128,7 @@ export async function syncConnector(tokenOverride?: string): Promise<void> {
 
 export async function turnOffConnector() {
   const token = settings.get().mcpToken;
-  if (token) await fetch("/api/mcp-sync", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ token }) }).catch(() => {});
+  if (token) await fetch(`${SITE}/api/mcp-sync`, { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ token }) }).catch(() => {});
   setSetting("mcpToken", undefined);
   setSetting("mcpApplied", []);
   setSetting("mcpLastSync", undefined);
@@ -150,7 +151,7 @@ export async function createConnector(): Promise<string | null> {
   setSetting("mcpApplied", []);
   setSetting("mcpToken", token);
   setSetting("mcpLastSync", Date.now());
-  if (old) fetch("/api/mcp-sync", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: old }) }).catch(() => {});
+  if (old) fetch(`${SITE}/api/mcp-sync`, { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: old }) }).catch(() => {});
   return token;
 }
 

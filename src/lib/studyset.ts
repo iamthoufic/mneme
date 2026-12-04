@@ -66,9 +66,27 @@ const b64u = (u: Uint8Array) => {
 };
 const unb64u = (t: string) => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
+/** Largest unpacked set we accept: 40 cards fit in well under this; it stops "zip bomb" links. */
+const MAX_BYTES = 512 * 1024;
+
 async function pipe(data: Uint8Array, stream: CompressionStream | DecompressionStream) {
-  const res = new Response(new Blob([data as BlobPart]).stream().pipeThrough(stream));
-  return new Uint8Array(await res.arrayBuffer());
+  const reader = new Blob([data as BlobPart]).stream().pipeThrough(stream).getReader();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > MAX_BYTES) {
+      await reader.cancel().catch(() => {});
+      throw new Error("Study set is too large");
+    }
+    parts.push(value);
+  }
+  const out = new Uint8Array(size);
+  let at = 0;
+  for (const p of parts) (out.set(p, at), (at += p.length));
+  return out;
 }
 
 export async function encodeSet(set: StudySet): Promise<string> {
@@ -78,7 +96,9 @@ export async function encodeSet(set: StudySet): Promise<string> {
 }
 
 export async function decodeSet(code: string): Promise<StudySet> {
+  if (code.length > MAX_BYTES) throw new Error("Study set is too large");
   const body = unb64u(code.slice(1));
+  if (code[0] !== "z" && code[0] !== "j") throw new Error("Unknown link format");
   const bytes = code[0] === "z" ? await pipe(body, new DecompressionStream("deflate-raw")) : body;
   return cleanSet(JSON.parse(new TextDecoder().decode(bytes)));
 }

@@ -5,6 +5,7 @@ import { hasWebGPU, loadLocal, localProgress, LOCAL_MODELS } from "../lib/ai";
 import { listModels, providerById, PROVIDERS } from "../lib/providers";
 import { toast } from "./ui";
 import { McpSettings } from "./McpSettings";
+import { isNative } from "../lib/native";
 
 // Provider logos from Lobe Icons (MIT, github.com/lobehub/lobe-icons). Shown only to identify each service.
 const LOGOS = import.meta.glob("../assets/ai/*.svg", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
@@ -126,7 +127,7 @@ export function AiSettings() {
               </label>
             )}
             <p className="muted small" style={{ margin: "12px 0 0" }}>
-              Stored only in this browser. ChatGPT Plus, Claude Pro and Gemini app plans (including student offers) don't include API access; these keys are separate.
+              Stored only on this device. ChatGPT Plus, Claude Pro and Gemini app plans (including student offers) don't include API access; these keys are separate.
             </p>
           </div>
         </div>
@@ -134,7 +135,7 @@ export function AiSettings() {
 
       {view === "local" &&
         (!hasWebGPU() ? (
-          <p className="muted">This browser has no WebGPU, so on-device models can't run. Use recent Chrome or Edge, or an API key.</p>
+          <p className="muted">{isNative ? "On-device models need WebGPU, which the Android app doesn't have yet. Use an API key or Connect AI app, or the website in Chrome." : "This browser has no WebGPU, so on-device models can't run. Use recent Chrome or Edge, or an API key."}</p>
         ) : (
           <div className="stack">
             <p className="small muted" style={{ margin: 0 }}>

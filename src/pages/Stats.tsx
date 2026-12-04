@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSubjects, useToday, useTopics } from "../components/ui";
 import { activityByDay, streak, summary } from "../lib/stats";
@@ -77,6 +77,16 @@ export default function Stats() {
 
   const dueSoFar = s.ladder.reduce((n, l) => n + l.due, 0);
 
+  // Phones: the year scrolls sideways at a readable square size; open on the current month.
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    const idx = year === thisYear ? cols.findIndex((c) => c.some((x) => x.day === today)) : 0;
+    el.scrollLeft = idx <= 0 ? 0 : Math.max(0, (idx / weeks) * el.scrollWidth - el.clientWidth * 0.75);
+  }, [year, mode, thisYear, cols, today, weeks]);
+  const touch = typeof matchMedia !== "undefined" && matchMedia("(hover: none)").matches;
+
   return (
     <div className="page">
       <h1 className="display">Progress</h1>
@@ -122,6 +132,7 @@ export default function Stats() {
 
         {mode === "days" ? (
           <>
+            <div className="heat-scroll" ref={scroller} onScroll={() => setTip(null)}>
             <div className="heat-fluid" style={{ "--cols": weeks, "--max": "1fr" } as React.CSSProperties} onMouseLeave={() => setTip(null)}>
               <span />
               <div className="mrow">
@@ -144,8 +155,9 @@ export default function Stats() {
                 ))}
               </div>
             </div>
+            </div>
             <div className="between mt-s">
-              <span className="muted small">Hover a square for details</span>
+              <span className="muted small">{touch ? "Tap a square for details" : "Hover a square for details"}</span>
               <span className="legend">
                 Less
                 {["var(--heat-0)", "var(--heat-1)", "var(--heat-2)", "var(--heat-3)", "var(--heat-4)"].map((c) => (
@@ -157,6 +169,7 @@ export default function Stats() {
           </>
         ) : (
           <>
+            <div className="heat-scroll" ref={scroller} onScroll={() => setTip(null)} style={{ "--cols": weeks } as React.CSSProperties}>
             <div className="wbars" onMouseLeave={() => setTip(null)}>
               {weekTotals.map((w) => (
                 <div
@@ -173,6 +186,7 @@ export default function Stats() {
               {weekTotals.map((w, i) => (
                 <span key={w.start}>{monthLabels[i]}</span>
               ))}
+            </div>
             </div>
             <div className="legend mt-s">
               <i style={{ background: "var(--done-fill)" }} /> Revised <span style={{ width: 10 }} />

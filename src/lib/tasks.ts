@@ -4,13 +4,61 @@ import { addDays, todayKey, type DayKey } from "./dates";
 import { stages } from "./schedule";
 import { settings, setSetting } from "./store";
 import { dueSummary } from "./summary";
+import { isNative } from "./native";
 
 export { dueSummary };
 
 // ---------- notifications ----------
-export const notifySupported = () => typeof window !== "undefined" && "Notification" in window && "serviceWorker" in navigator;
+export const notifySupported = () => isNative || (typeof window !== "undefined" && "Notification" in window && "serviceWorker" in navigator);
+
+const NOTIFY_DAYS = 14; // the app schedules this many days ahead and refreshes on every open
+const NOTIFY_BASE = 7000;
+
+/**
+ * Android app: schedule real notifications for the next two weeks at the reminder time, each with
+ * that day's count. They fire with the app closed. Recomputed whenever the app opens or data changes.
+ */
+export async function scheduleNativeReminders() {
+  if (!isNative) return;
+  const { LocalNotifications } = await import("@capacitor/local-notifications");
+  const ids = Array.from({ length: NOTIFY_DAYS }, (_, i) => ({ id: NOTIFY_BASE + i }));
+  await LocalNotifications.cancel({ notifications: ids }).catch(() => {});
+  const s = settings.get();
+  if (!s.remindersOn) return;
+  if ((await LocalNotifications.checkPermissions()).display !== "granted") return;
+  const [h, m] = s.reminderTime.split(":").map(Number);
+  const today = todayKey();
+  const now = Date.now();
+  const list = [];
+  for (let i = 0; i < NOTIFY_DAYS; i++) {
+    const day = addDays(today, i);
+    const [y, mo, d] = day.split("-").map(Number);
+    const at = new Date(y, mo - 1, d, h, m, 0, 0);
+    if (at.getTime() <= now + 30_000) continue;
+    if (i === 0 && s.lastNotified === today) continue;
+    const sum = await dueSummary(day);
+    if (sum.overdue + sum.dueToday === 0) continue;
+    list.push({
+      id: NOTIFY_BASE + i,
+      title: `${sum.topics} topic${sum.topics === 1 ? "" : "s"} to revise today`,
+      body: i === 0 && sum.overdue ? `${sum.dueToday} due today · ${sum.overdue} overdue` : `${sum.dueToday + sum.overdue} revisions due`,
+      schedule: { at, allowWhileIdle: true },
+      smallIcon: "ic_stat_mneme",
+      extra: { url: "/" },
+    });
+  }
+  if (list.length) await LocalNotifications.schedule({ notifications: list });
+}
 
 export async function enableReminders(): Promise<boolean> {
+  if (isNative) {
+    const { LocalNotifications } = await import("@capacitor/local-notifications");
+    const p = await LocalNotifications.requestPermissions();
+    if (p.display !== "granted") return false;
+    setSetting("remindersOn", true);
+    await scheduleNativeReminders();
+    return true;
+  }
   if (!notifySupported()) return false;
   const p = await Notification.requestPermission();
   if (p !== "granted") return false;
@@ -28,6 +76,24 @@ export async function enableReminders(): Promise<boolean> {
 
 export async function maybeRemind(force = false) {
   const s = settings.get();
+  if (isNative) {
+    // Scheduled notifications cover the app; "force" is the Send test button.
+    if (!force) return;
+    const { LocalNotifications } = await import("@capacitor/local-notifications");
+    const sum = await dueSummary(todayKey());
+    await LocalNotifications.schedule({
+      notifications: [
+        {
+          id: NOTIFY_BASE + 99,
+          title: sum.overdue + sum.dueToday ? `${sum.topics} topics to revise today` : "Nothing due today",
+          body: sum.overdue ? `${sum.dueToday} due today · ${sum.overdue} overdue` : `${sum.dueToday} revisions due today`,
+          schedule: { at: new Date(Date.now() + 1000) },
+          smallIcon: "ic_stat_mneme",
+        },
+      ],
+    });
+    return;
+  }
   if (!notifySupported() || Notification.permission !== "granted" || (!s.remindersOn && !force)) return;
   const today = todayKey();
   const now = new Date();
@@ -98,12 +164,22 @@ export async function exportBackup(): Promise<Blob> {
 }
 
 export async function importBackup(file: File): Promise<number> {
-  const data = JSON.parse(await file.text());
-  if (data.app !== "mneme") throw new Error("This is not a Mneme backup file.");
+  let data: Record<string, unknown>;
+  try {
+    data = JSON.parse(await file.text());
+  } catch {
+    throw new Error("This file isn't a Mneme backup (it isn't valid JSON).");
+  }
+  if (!data || data.app !== "mneme") throw new Error("This is not a Mneme backup file.");
   let n = 0;
   await db.transaction("rw", TABLES.map((t) => db.table(t)), async () => {
     for (const t of TABLES) {
-      const rows = (data[t] ?? []) as { id: string; updatedAt: number }[];
+      const raw = Array.isArray(data[t]) ? (data[t] as unknown[]) : [];
+      // Skip anything that isn't a record we wrote: it needs a string id and a numeric timestamp.
+      const rows = raw.filter(
+        (r): r is { id: string; updatedAt: number } =>
+          !!r && typeof r === "object" && typeof (r as { id?: unknown }).id === "string" && Number.isFinite((r as { updatedAt?: unknown }).updatedAt),
+      );
       for (const r of rows) {
         const cur = await db.table(t).get(r.id);
         if (!cur || r.updatedAt >= cur.updatedAt) {
@@ -116,7 +192,23 @@ export async function importBackup(file: File): Promise<number> {
   return n;
 }
 
-export function download(blob: Blob, name: string) {
+export async function download(blob: Blob, name: string) {
+  if (isNative) {
+    // App web views can't save downloads: write the file and open Android's share sheet
+    // (Save to Files / Drive / Calendar / WhatsApp...).
+    const [{ Filesystem, Directory }, { Share }] = await Promise.all([import("@capacitor/filesystem"), import("@capacitor/share")]);
+    const data = await new Promise<string>((ok, fail) => {
+      const r = new FileReader();
+      r.onload = () => ok(String(r.result).split(",")[1] ?? "");
+      r.onerror = () => fail(r.error);
+      r.readAsDataURL(blob);
+    });
+    const file = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache });
+    await Share.share({ title: name, files: [file.uri] }).catch((e: Error) => {
+      if (!/cancel/i.test(e?.message ?? "")) throw e;
+    });
+    return;
+  }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = name;
@@ -132,9 +224,18 @@ export type { Topic, Subject };
  */
 export async function deleteAllData() {
   const { turnOffConnector } = await import("./mcp");
-  const { account, signOut } = await import("./sync");
+  const { account, signOut, deleteCloudData } = await import("./sync");
   await turnOffConnector().catch(() => {});
-  if (account.get().user) await signOut().catch(() => {});
+  if (account.get().user) {
+    // Signed in: erase the synced copy too, or it would come back on the next sign-in.
+    await deleteCloudData();
+    await signOut().catch(() => {});
+  }
+  if (isNative) {
+    const { LocalNotifications } = await import("@capacitor/local-notifications");
+    const pending = await LocalNotifications.getPending().catch(() => ({ notifications: [] }));
+    if (pending.notifications.length) await LocalNotifications.cancel({ notifications: pending.notifications.map((x) => ({ id: x.id })) }).catch(() => {});
+  }
   db.close();
   await db.delete();
   try {

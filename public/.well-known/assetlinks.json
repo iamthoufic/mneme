@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.iamthoufic.mneme",
+      "sha256_cert_fingerprints": ["2F:2A:40:DF:4C:51:A7:13:29:BE:DE:32:7D:20:57:2E:93:82:32:7A:78:D0:9E:7F:0E:AF:A0:4D:2D:5A:17:E4"]
+    }
+  }
+]

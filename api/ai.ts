@@ -19,18 +19,28 @@ const BASES: Record<string, string> = {
 
 const PATH_OK = /^\/(models(\?pageSize=\d+)?|models\/[\w.\-:]+:generateContent|chat\/completions|messages)$/;
 
+// The website calls this from its own origin; the Android app calls it from https://localhost.
+const APP_ORIGINS = new Set(["https://localhost", "http://localhost", "capacitor://localhost"]);
+const cors = (req: Request): Record<string, string> => {
+  const o = req.headers.get("origin") ?? "";
+  return APP_ORIGINS.has(o)
+    ? { "access-control-allow-origin": o, "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type", "access-control-max-age": "86400", vary: "origin" }
+    : {};
+};
+
 export default async function handler(req: Request): Promise<Response> {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
   let input: { provider?: string; path?: string; method?: string; key?: string; body?: unknown };
   try {
     input = await req.json();
   } catch {
-    return new Response("Bad JSON", { status: 400 });
+    return new Response("Bad JSON", { status: 400, headers: cors(req) });
   }
   const base = BASES[input.provider ?? ""];
   const path = input.path ?? "";
   if (!base || !PATH_OK.test(path) || typeof input.key !== "string" || input.key.length > 400) {
-    return new Response("Not allowed", { status: 400 });
+    return new Response("Not allowed", { status: 400, headers: cors(req) });
   }
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (input.provider === "gemini") headers["x-goog-api-key"] = input.key;
@@ -47,6 +57,6 @@ export default async function handler(req: Request): Promise<Response> {
   const upstream = await fetch(base + path, { method, headers, body: method === "POST" ? JSON.stringify(input.body ?? {}) : undefined });
   return new Response(upstream.body, {
     status: upstream.status,
-    headers: { "content-type": upstream.headers.get("content-type") ?? "application/json", "cache-control": "no-store" },
+    headers: { "content-type": upstream.headers.get("content-type") ?? "application/json", "cache-control": "no-store", ...cors(req) },
   });
 }

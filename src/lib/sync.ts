@@ -7,6 +7,7 @@ import { db, TABLES, type TableName, type Topic } from "./db";
 import { mergeDone } from "./schedule";
 import { createStore } from "./store";
 import type { User } from "firebase/auth";
+import { isNative } from "./native";
 
 const cfg = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string | undefined,
@@ -60,7 +61,8 @@ export async function initAccount() {
   account.set((a) => ({ ...a, status: "connecting" }));
   try {
     const { auth, authInst } = await firebase();
-    auth.getRedirectResult(authInst).catch(() => {});
+    // Redirect sign-in is a website-only fallback; the app signs in natively.
+    if (!isNative) auth.getRedirectResult(authInst).catch(() => {});
     auth.onAuthStateChanged(authInst, (u) => {
       stopSync();
       if (u) startSync(u);
@@ -73,6 +75,22 @@ export async function initAccount() {
 
 export async function signIn() {
   const { auth, authInst } = await firebase();
+  if (isNative) {
+    // Google blocks its sign-in page inside app web views, so the Android app uses the system
+    // account picker and hands the resulting Google token to the web SDK (which runs sync).
+    const { FirebaseAuthentication } = await import("@capacitor-firebase/authentication");
+    try {
+      const res = await FirebaseAuthentication.signInWithGoogle();
+      const idToken = res.credential?.idToken;
+      if (!idToken) throw new Error("Google didn't return a sign-in token. Try again.");
+      await auth.signInWithCredential(authInst, auth.GoogleAuthProvider.credential(idToken));
+    } catch (e: unknown) {
+      const msg = (e as Error)?.message ?? "";
+      if (/cancel/i.test(msg)) return; // closed the account picker
+      throw e;
+    }
+    return;
+  }
   const provider = new auth.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
   try {
@@ -90,6 +108,27 @@ export async function signIn() {
 export async function signOut() {
   const { auth, authInst } = await firebase();
   await auth.signOut(authInst);
+  if (isNative) {
+    // Also forget the account on the device, so the next sign-in shows the account picker again.
+    const { FirebaseAuthentication } = await import("@capacitor-firebase/authentication");
+    await FirebaseAuthentication.signOut().catch(() => {});
+  }
+}
+
+/** Erase this account's synced copy in Firestore (used by "Delete everything"). */
+export async function deleteCloudData() {
+  const user = account.get().user;
+  if (!user || !fb) return;
+  const { fs, store } = fb;
+  stopSync(); // stop listeners first so nothing is pulled back in while deleting
+  for (const t of TABLES) {
+    const snap = await fs.getDocs(fs.collection(store, "users", user.uid, t));
+    for (let i = 0; i < snap.docs.length; i += 400) {
+      const batch = fs.writeBatch(store);
+      snap.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+    }
+  }
 }
 
 function stopSync() {

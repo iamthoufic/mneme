@@ -1,0 +1,38 @@
+{
+  "project_info": {
+    "project_number": "554618756119",
+    "project_id": "mneme-notes",
+    "storage_bucket": "mneme-notes.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:554618756119:android:23f30ddf33b72a1248d052",
+        "android_client_info": { "package_name": "com.iamthoufic.mneme" }
+      },
+      "oauth_client": [
+        {
+          "client_id": "554618756119-higdg6hshl6jibsg9lju3beb3ou318rt.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.iamthoufic.mneme",
+            "certificate_hash": "c5003dbecd2b2f8a0f114a4e66a1ec9dcc3411bc"
+          }
+        },
+        {
+          "client_id": "554618756119-91alcspv5i82bf7j3bo0oqe31th8krqk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [{ "current_key": "AIzaSyAXycH8Qs7LyFeEPsNdezq4IJM5Lnxnkq8" }],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            { "client_id": "554618756119-91alcspv5i82bf7j3bo0oqe31th8krqk.apps.googleusercontent.com", "client_type": 3 }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

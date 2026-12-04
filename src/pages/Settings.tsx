@@ -18,6 +18,7 @@ import { addSubject, deleteSubject, updateSubject } from "../lib/repo";
 import { SUBJECT_COLORS } from "../lib/subjects";
 import { altKey, detectDevice, modKey, type DeviceKind } from "../lib/device";
 import { AppIcon, Modal, openShortcuts, toast, useSubjects } from "../components/ui";
+import { isNative } from "../lib/native";
 
 const DEVICE_ICON: Record<DeviceKind, typeof Laptop> = { phone: Smartphone, tablet: Tablet, laptop: Laptop, desktop: Monitor };
 
@@ -176,6 +177,7 @@ function TextSize() {
 }
 
 function DeleteAll() {
+  const acct = useStore(account);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const counts = useLiveQuery(
@@ -201,7 +203,8 @@ function DeleteAll() {
           </div>
           <p className="muted" style={{ margin: "10px 0 6px" }}>
             This permanently erases <strong>{counts?.topics ?? 0} topics</strong>, <strong>{counts?.cards ?? 0} flashcards</strong> and <strong>{counts?.notes ?? 0} daily notes</strong> from this
-            device, your settings and API keys, and the encrypted copy behind a private AI link.
+            device, and your settings and API keys.
+            {acct.user ? <> Your synced copy in your Google account is erased too, so other devices will be cleared the next time they sync.</> : null}
           </p>
           <p className="small" style={{ margin: "0 0 18px" }}>
             <strong>It can't be undone.</strong>{" "}
@@ -219,7 +222,12 @@ function DeleteAll() {
               disabled={busy}
               onClick={async () => {
                 setBusy(true);
-                await deleteAllData();
+                try {
+                  await deleteAllData();
+                } catch (e) {
+                  setBusy(false);
+                  toast(navigator.onLine ? `Couldn't delete: ${(e as Error).message}` : "You're offline. Connect to the internet to erase your synced copy, then try again.");
+                }
               }}
             >
               <Trash2 size={16} /> {busy ? "Deleting…" : "Delete everything"}
@@ -384,7 +392,7 @@ export default function Settings() {
         </Cell>
 
         {/* ---------- reminders ---------- */}
-        <Cell icon={Bell} title="Daily reminder" help={`A nudge at ${formatTime(s.reminderTime, s.timeFormat)} when revisions are due. On Android, install Mneme to the home screen for the most reliable reminders.`} className="half">
+        <Cell icon={Bell} title="Daily reminder" help={`A nudge at ${formatTime(s.reminderTime, s.timeFormat)} when revisions are due.${isNative ? " It arrives even when Mneme is closed." : " On Android, install Mneme to the home screen for the most reliable reminders."}`} className="half">
           {!notifySupported() ? (
             <p className="muted">This browser can't show notifications.</p>
           ) : (
@@ -582,7 +590,7 @@ function About() {
               <strong>Flashcards and MCQs.</strong> Write your own, or let AI draft NEET-PG style questions from your notes: on this device, with your own key, or from ChatGPT and Claude.
             </li>
             <li>
-              <strong>Yours alone.</strong> Everything stays on your device and works offline. Install it to your home screen like an app.
+              <strong>Yours alone.</strong> Everything stays on your device and works offline.{isNative ? null : " Install it to your home screen like an app."}
             </li>
           </ul>
           <p className="about-name">Named after Mneme, the Greek muse of memory.</p>

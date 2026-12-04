@@ -8,6 +8,7 @@ import { initAccount } from "./lib/sync";
 import { maybeRemind } from "./lib/tasks";
 import { startConnectorSync } from "./lib/mcp";
 import { startAppearance } from "./lib/appearance";
+import { isNative } from "./lib/native";
 
 startAppearance();
 
@@ -25,7 +26,9 @@ ensureDefaultSubjects().then(() => {
 initAccount();
 startConnectorSync();
 
-if ("serviceWorker" in navigator && import.meta.env.PROD) {
+// The Android app ships its files inside the APK, so it needs no service worker (and must not
+// cache an old copy of itself); it gets reminders from native scheduled notifications instead.
+if ("serviceWorker" in navigator && import.meta.env.PROD && !isNative) {
   import("virtual:pwa-register").then(({ registerSW }) =>
     registerSW({
       immediate: true,

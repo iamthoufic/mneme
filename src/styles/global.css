@@ -1716,3 +1716,13 @@ pre.config { margin: 0; font-family: ui-monospace, "SF Mono", Menlo, Consolas, m
 .social-bento .sb-name { margin-top: 14px; padding: 0; font-size: 15px; line-height: 1.2; }
 .social-bento .sb-handle { padding: 0; line-height: 1.3; }
 @media (max-width: 520px) { .social-bento .sb { min-height: 0; padding: 10px; border-radius: 16px; } .social-bento .sb-logo { border-radius: 8px; } .social-bento .sb-logo svg { transform: none; } .social-bento .sb-name { margin-top: 10px; font-size: 13.5px; } }
+
+/* Activity on phones: keep squares readable and scroll the year sideways (opens on this month). */
+.heat-scroll { min-width: 0; }
+@media (max-width: 720px) {
+  .heat-scroll { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: -4px; padding-inline: 4px; }
+  .heat-scroll::-webkit-scrollbar { display: none; }
+  .heat-scroll .heat-fluid { width: calc(38px + var(--cols) * 15px); }
+  .heat-scroll .heat-fluid .dlab { position: sticky; left: -4px; z-index: 3; margin-left: -4px; padding-left: 4px; background: var(--panel); box-shadow: 8px 0 8px -4px var(--panel); }
+  .heat-scroll .wbars, .heat-scroll .wlabels { width: calc(var(--cols) * 12px); }
+}
