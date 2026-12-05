@@ -102,12 +102,33 @@ The same app with a bottom bar and a big + button. Swipe in the calendar, long-p
   <img src="docs/screenshots/phone-more.png" width="32%" alt="More menu on a phone">
 </p>
 
+**Light theme**
+
+<p>
+  <img src="docs/screenshots/phone-today-light.png" width="32%" alt="Today on a phone, light theme">
+  <img src="docs/screenshots/phone-calendar-light.png" width="32%" alt="Calendar on a phone, light theme">
+  <img src="docs/screenshots/phone-topic-light.png" width="32%" alt="Topic page on a phone, light theme">
+</p>
+<p>
+  <img src="docs/screenshots/phone-flashcards-light.png" width="32%" alt="Flashcards on a phone, light theme">
+  <img src="docs/screenshots/phone-progress-light.png" width="32%" alt="Progress on a phone, light theme">
+  <img src="docs/screenshots/phone-more-light.png" width="32%" alt="More menu on a phone, light theme">
+</p>
+
 ## On a tablet
 
 <p>
   <img src="docs/screenshots/tablet-today.png" width="32%" alt="Today on a tablet">
   <img src="docs/screenshots/tablet-calendar.png" width="32%" alt="Calendar on a tablet">
   <img src="docs/screenshots/tablet-progress.png" width="32%" alt="Progress on a tablet">
+</p>
+
+**Light theme**
+
+<p>
+  <img src="docs/screenshots/tablet-today-light.png" width="32%" alt="Today on a tablet, light theme">
+  <img src="docs/screenshots/tablet-calendar-light.png" width="32%" alt="Calendar on a tablet, light theme">
+  <img src="docs/screenshots/tablet-progress-light.png" width="32%" alt="Progress on a tablet, light theme">
 </p>
 
 ## Everything it does
