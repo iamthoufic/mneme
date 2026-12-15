@@ -49,5 +49,13 @@
     "vitest": "^5.1.2",
     "workbox-precaching": "^7.4.1",
     "workbox-routing": "^7.4.1"
+  },
+  "overrides": {
+    "@capacitor/cli": {
+      "tar": "^8.1.8"
+    },
+    "workbox-build": {
+      "glob": "^14.0.7"
+    }
   }
 }

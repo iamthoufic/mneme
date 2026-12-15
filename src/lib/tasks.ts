@@ -218,19 +218,34 @@ export async function download(blob: Blob, name: string) {
 
 export type { Topic, Subject };
 
+/** Set for a moment when this device is cleared, so other tabs drop what they hold in memory. */
+export const WIPED = "mneme.wiped";
+
 /**
  * Erase everything Mneme keeps for this person: the local database, settings and keys on this
- * device, and the encrypted copy behind a private AI link. Then start fresh.
+ * device, the synced copy, and the encrypted copy behind a private AI link. Then start fresh.
  */
 export async function deleteAllData() {
-  const { turnOffConnector } = await import("./mcp");
   const { account, signOut, deleteCloudData } = await import("./sync");
-  await turnOffConnector().catch(() => {});
   if (account.get().user) {
     // Signed in: erase the synced copy too, or it would come back on the next sign-in.
     await deleteCloudData();
     await signOut().catch(() => {});
   }
+  await clearDevice();
+}
+
+/** Sign out and leave nothing behind. The synced copy stays in the person's account. */
+export async function signOutAndClear() {
+  const { signOut } = await import("./sync");
+  await signOut();
+  await clearDevice();
+}
+
+/** Erase notes, settings, AI keys and the private AI link from this device only, then reload. */
+export async function clearDevice() {
+  const { turnOffConnector } = await import("./mcp");
+  await turnOffConnector().catch(() => {});
   if (isNative) {
     const { LocalNotifications } = await import("@capacitor/local-notifications");
     const pending = await LocalNotifications.getPending().catch(() => ({ notifications: [] }));
@@ -239,6 +254,7 @@ export async function deleteAllData() {
   db.close();
   await db.delete();
   try {
+    localStorage.setItem(WIPED, String(Date.now())); // other open tabs reload (see main.tsx)
     for (const k of Object.keys(localStorage)) if (k.startsWith("mneme")) localStorage.removeItem(k);
     sessionStorage.clear();
   } catch {

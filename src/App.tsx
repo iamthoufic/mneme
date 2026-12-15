@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { IAdd, ICalendar, ICards, IKeys, IMore, INotes, IProgress, ISearch, ISettings, ISidebar, IToday, ITopics } from "./components/icons";
 import { Composer } from "./components/Composer";
 import { AiGate } from "./components/AiGate";
+import { OtherAccount } from "./components/SignOut";
 import { Keys, Logo, Modal, Tooltips, Toaster, openPalette, openQuickAdd, openShortcuts, ui, useSubjects, useToday, useTopics } from "./components/ui";
 import { useStore, settings, setSetting } from "./lib/store";
 
@@ -382,6 +383,7 @@ function Overlays() {
       {s.palette && <Palette onClose={close("palette")} />}
       {s.shortcuts && <ShortcutSheet onClose={close("shortcuts")} />}
       <AiGate />
+      <OtherAccount />
     </>
   );
 }

@@ -25,7 +25,20 @@ export interface AccountState {
   status: SyncStatus;
   lastSync?: number;
   error?: string;
+  /** Someone else's notes are still on this device, so this account isn't syncing yet. */
+  blocked?: { email: string | null };
 }
+
+// Which account the notes on this device belong to. Kept after signing out, so a different
+// account that signs in later can't absorb (and upload) the previous person's notes.
+const OWNER = "mneme.owner";
+const owner = () => {
+  try {
+    return localStorage.getItem(OWNER);
+  } catch {
+    return null;
+  }
+};
 
 export const account = createStore<AccountState>({ user: null, status: "local" });
 
@@ -38,6 +51,7 @@ type FB = {
 
 let fb: FB | null = null;
 let stop: (() => void)[] = [];
+let pushNow: (() => Promise<void>) | null = null;
 
 async function firebase(): Promise<FB> {
   if (fb) return fb;
@@ -65,7 +79,8 @@ export async function initAccount() {
     if (!isNative) auth.getRedirectResult(authInst).catch(() => {});
     auth.onAuthStateChanged(authInst, (u) => {
       stopSync();
-      if (u) startSync(u);
+      if (u && owner() && owner() !== u.uid) account.set({ user: null, status: "local", blocked: { email: u.email } });
+      else if (u) startSync(u);
       else account.set({ user: null, status: "local" });
     });
   } catch (e) {
@@ -115,6 +130,23 @@ export async function signOut() {
   }
 }
 
+/** Changes on this device that haven't reached the account yet. */
+export async function unsyncedCount() {
+  return (await Promise.all(TABLES.map((t) => db.table(t).where("dirty").equals(1).count()))).reduce((a, b) => a + b, 0);
+}
+
+/** Try to upload everything that's waiting. Resolves with how many changes are still waiting. */
+export async function flushSync(ms = 10_000) {
+  const end = Date.now() + ms;
+  let left = await unsyncedCount();
+  while (left && pushNow && navigator.onLine && Date.now() < end) {
+    await Promise.race([pushNow(), new Promise((r) => setTimeout(r, end - Date.now()))]);
+    left = await unsyncedCount();
+    if (left) await new Promise((r) => setTimeout(r, 400));
+  }
+  return left;
+}
+
 /** Erase this account's synced copy in Firestore (used by "Delete everything"). */
 export async function deleteCloudData() {
   const user = account.get().user;
@@ -134,6 +166,7 @@ export async function deleteCloudData() {
 function stopSync() {
   stop.forEach((f) => f());
   stop = [];
+  pushNow = null;
 }
 
 const strip = <T extends { dirty?: unknown }>(r: T) => {
@@ -143,6 +176,11 @@ const strip = <T extends { dirty?: unknown }>(r: T) => {
 };
 
 function startSync(u: User) {
+  try {
+    localStorage.setItem(OWNER, u.uid);
+  } catch {
+    /* storage blocked: nothing to remember it in */
+  }
   account.set({
     user: { uid: u.uid, name: u.displayName, email: u.email, photo: u.photoURL },
     status: navigator.onLine ? "syncing" : "offline",
@@ -190,6 +228,7 @@ function startSync(u: User) {
   // ---- push: whenever anything is dirty ----
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pushing = false;
+  let ended = false; // signed out: an upload still in progress must not carry on
   const push = async () => {
     if (pushing || !navigator.onLine) return;
     pushing = true;
@@ -197,6 +236,7 @@ function startSync(u: User) {
       for (const t of TABLES) {
         const dirty = await db.table(t).where("dirty").equals(1).toArray();
         for (let i = 0; i < dirty.length; i += 400) {
+          if (ended) return;
           const chunk = dirty.slice(i, i + 400);
           const batch = fs.writeBatch(store);
           chunk.forEach((r) => batch.set(fs.doc(col(t), r.id), strip(r)));
@@ -218,6 +258,7 @@ function startSync(u: User) {
       pushing = false;
     }
   };
+  pushNow = push;
   const schedule = () => {
     clearTimeout(timer);
     timer = setTimeout(push, 600);
@@ -233,6 +274,7 @@ function startSync(u: User) {
   window.addEventListener("online", online);
   window.addEventListener("offline", offline);
   stop.push(() => {
+    ended = true;
     sub.unsubscribe();
     clearTimeout(timer);
     window.removeEventListener("online", online);

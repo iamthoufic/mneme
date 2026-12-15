@@ -145,6 +145,8 @@ The same app with a bottom bar and a big + button. Swipe in the calendar, long-p
 
 ## Run it locally
 
+Needs Node.js 24.12 or newer. Node 22.12+ also works, with some install warnings.
+
 ```bash
 npm install
 npm run dev        # http://localhost:5173
@@ -185,7 +187,7 @@ AI is optional and off by default. Every AI card is shown for review before it i
 
 **Settings → AI helper → API key.** Pick a provider, paste a key, press **Check key**, choose a model. Supported: Google Gemini, OpenAI, Anthropic Claude, xAI Grok, Perplexity, DeepSeek, Qwen, Kimi, Mistral, Groq and OpenRouter.
 
-The key is stored only in that browser and sent only to that provider. Don't put a personal key in Vercel environment variables: anything prefixed `VITE_` ends up in the public JavaScript.
+The key is saved only in that browser. Requests go straight to the provider; if it blocks direct browser calls, they pass through the site's own function ([`api/ai.ts`](api/ai.ts)), which forwards the key and prompt without storing or logging them. Don't put a personal key in Vercel environment variables: anything prefixed `VITE_` ends up in the public JavaScript.
 
 **Free option:** [Google AI Studio](https://aistudio.google.com) gives anyone a free Gemini API key with a daily quota that is plenty for drafting flashcards. On the free tier Google may use your prompts to improve its products, so don't paste anything private.
 
@@ -207,7 +209,7 @@ A consumer subscription (ChatGPT Plus, Claude Pro, Google AI Pro) can't give ano
 
 ## Android
 
-- **Android app:** a native build made with [Capacitor](https://capacitorjs.com), with native Google sign-in and scheduled notifications. `npm run apk` builds a signed APK (needs a JDK and the Android SDK).
+- **Android app:** a native build made with [Capacitor](https://capacitorjs.com), with native Google sign-in and scheduled notifications. `npm run apk` builds the APK into `dist-apk/`. It needs JDK 21 (`JAVA_HOME`) and the Android SDK (`ANDROID_HOME`). Without a release key it makes a debug APK for testing; to sign a release, point `MNEME_KEYSTORE` at your own `keystore.properties`.
 - **Or install the web app:** open the site in Chrome → menu → **Install app**. It gets its own icon, opens full screen and works offline.
 - **iOS:** use Safari → Share → **Add to Home Screen** for now. An App Store build is on the roadmap.
 
@@ -264,6 +266,10 @@ android/            Capacitor Android project
 - Import topics from a syllabus PDF with AI
 - Subject-wise exam countdowns
 - Rich text and images in notes
+
+## License
+
+[MIT](LICENSE) © 2026 Mohamed Thoufic. Third-party logos and product names belong to their owners.
 
 ---
 

@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
-  Download, Upload, LogOut, Bell, CalendarPlus, Trash2, Moon, Sun, Smartphone, Tablet, Laptop, Monitor,
+  Download, Upload, Bell, CalendarPlus, Trash2, Moon, Sun, Smartphone, Tablet, Laptop, Monitor,
   Cloud, HardDrive, Palette, Sparkles, Tags, Database, Keyboard, Check, Plus, AlertTriangle, Share2,
 } from "lucide-react";
-import { account, cloudAvailable, signIn, signOut } from "../lib/sync";
+import { account, cloudAvailable, signIn } from "../lib/sync";
 import { settings, setSetting, useStore, type Settings as S } from "../lib/store";
 import { deleteAllData, download, enableReminders, exportBackup, exportIcs, importBackup, maybeRemind, notifySupported } from "../lib/tasks";
 import { APP_ICONS, FONTS, TEXT_SIZES } from "../lib/appearance";
 import { AiSettings } from "../components/AiSettings";
+import { SignOut } from "../components/SignOut";
 import { TimePicker, formatTime } from "../components/TimePicker";
 import claudeSvg from "../assets/ai/anthropic.svg?raw";
 
@@ -348,14 +349,7 @@ export default function Settings() {
                 <span className={`status-dot ${acc.status}`} /> {STATUS[acc.status]}
                 {dirty > 0 && acc.status !== "synced" && <span className="muted">· {dirty} waiting</span>}
               </div>
-              <div>
-                <button className="btn" onClick={() => signOut()}>
-                  <LogOut size={16} /> Sign out
-                </button>
-              </div>
-              <p className="muted small" style={{ margin: 0 }}>
-                Signing out keeps everything on this device.
-              </p>
+              <SignOut />
             </>
           ) : (
             <>

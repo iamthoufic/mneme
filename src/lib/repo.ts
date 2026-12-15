@@ -19,15 +19,17 @@ export async function ensureDefaultSubjects() {
     return;
   }
   await db.subjects.bulkPut(
-    DEFAULT_SUBJECTS.map((s, i) =>
-      stamp({
-        id: `s_${s.short.toLowerCase()}`,
-        name: s.name,
-        short: s.short,
-        color: SUBJECT_COLORS[i % SUBJECT_COLORS.length],
-        order: i,
-      }),
-    ),
+    // Every device starts with these, so they aren't an edit: never upload them over subjects
+    // the person renamed, recoloured or deleted on another device.
+    DEFAULT_SUBJECTS.map((s, i) => ({
+      id: `s_${s.short.toLowerCase()}`,
+      name: s.name,
+      short: s.short,
+      color: SUBJECT_COLORS[i % SUBJECT_COLORS.length],
+      order: i,
+      updatedAt: 0,
+      dirty: 0 as const,
+    })),
   );
 }
 

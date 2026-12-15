@@ -5,7 +5,7 @@ import "./styles/global.css";
 import App from "./App";
 import { ensureDefaultSubjects } from "./lib/repo";
 import { initAccount } from "./lib/sync";
-import { maybeRemind } from "./lib/tasks";
+import { maybeRemind, WIPED } from "./lib/tasks";
 import { startConnectorSync } from "./lib/mcp";
 import { startAppearance } from "./lib/appearance";
 import { isNative } from "./lib/native";
@@ -22,6 +22,9 @@ ensureDefaultSubjects().then(() => {
     </StrictMode>,
   );
 });
+
+// This device was cleared in another tab: reload so old notes and keys don't linger here.
+window.addEventListener("storage", (e) => e.key === WIPED && e.newValue && location.replace("/"));
 
 initAccount();
 startConnectorSync();

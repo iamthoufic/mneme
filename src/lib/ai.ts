@@ -1,6 +1,6 @@
 // Optional AI, chosen by the user in Settings:
 //  - API key: the user's own key for Gemini, OpenAI, Claude, Grok, Perplexity, DeepSeek, Qwen, Kimi,
-//    Mistral, Groq or OpenRouter (see providers.ts). The key is stored only on this device.
+//    Mistral, Groq or OpenRouter (see providers.ts). The key is saved only on this device.
 //  - On-device: an open-weight model run in the browser with WebLLM (WebGPU).
 //    Downloads once, then works offline. Nothing leaves the device.
 // Qwen 3.5 is the strongest open family WebLLM ships for factual medical recall at these sizes

@@ -127,7 +127,7 @@ export function AiSettings() {
               </label>
             )}
             <p className="muted small" style={{ margin: "12px 0 0" }}>
-              Stored only on this device. ChatGPT Plus, Claude Pro and Gemini app plans (including student offers) don't include API access; these keys are separate.
+              Saved only on this device. It is sent to the provider you pick when you use AI. If that provider blocks direct browser calls, the request passes through Mneme's server, which doesn't store or log it. ChatGPT Plus, Claude Pro and Gemini app plans (including student offers) don't include API access; these keys are separate.
             </p>
           </div>
         </div>
