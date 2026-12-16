@@ -7,7 +7,8 @@
 
 <p align="center">
   <a href="https://mneme-notes.vercel.app"><strong>Open the app</strong></a>
-  &nbsp;·&nbsp; Works offline &nbsp;·&nbsp; No account needed &nbsp;·&nbsp; Web, Android, installable PWA
+  &nbsp;·&nbsp; <a href="https://github.com/iamthoufic/mneme/releases/latest/download/Mneme.apk"><strong>Download for Android (.apk)</strong></a><br>
+  Works offline &nbsp;·&nbsp; No account needed &nbsp;·&nbsp; Web, Android, installable PWA
 </p>
 
 ![Mneme on a laptop, tablet and phone](docs/screenshots/devices.png)
@@ -209,7 +210,8 @@ A consumer subscription (ChatGPT Plus, Claude Pro, Google AI Pro) can't give ano
 
 ## Android
 
-- **Android app:** a native build made with [Capacitor](https://capacitorjs.com), with native Google sign-in and scheduled notifications. `npm run apk` builds the APK into `dist-apk/`. It needs JDK 21 (`JAVA_HOME`) and the Android SDK (`ANDROID_HOME`). Without a release key it makes a debug APK for testing; to sign a release, point `MNEME_KEYSTORE` at your own `keystore.properties`.
+- **Android app:** [download Mneme.apk](https://github.com/iamthoufic/mneme/releases/latest/download/Mneme.apk) (11 MB, Android 6 or newer) and open it on your phone. Android asks once to allow installs from your browser. To update, download it again and install over the old one; your notes stay.
+- **Build it yourself:** the app is a native build made with [Capacitor](https://capacitorjs.com), with native Google sign-in and scheduled notifications. `npm run apk` builds the APK into `dist-apk/`. It needs JDK 21 (`JAVA_HOME`) and the Android SDK (`ANDROID_HOME`). Without a release key it makes a debug APK for testing; to sign a release, point `MNEME_KEYSTORE` at your own `keystore.properties`.
 - **Or install the web app:** open the site in Chrome → menu → **Install app**. It gets its own icon, opens full screen and works offline.
 - **iOS:** use Safari → Share → **Add to Home Screen** for now. An App Store build is on the roadmap.
 
